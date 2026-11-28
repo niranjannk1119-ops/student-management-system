@@ -1,12 +1,12 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
+import { initializeApp } from "[https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js](https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js)";
 import {
   getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
   sendPasswordResetEmail, signOut, onAuthStateChanged, updatePassword
-} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
+} from "[https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js](https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js)";
 import {
   getFirestore, doc, setDoc, getDoc, collection, query, getDocs,
   addDoc, serverTimestamp, orderBy, limit, deleteDoc, where, onSnapshot, updateDoc, arrayUnion
-} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
+} from "[https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js](https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js)";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC0v2RWJvF03HHnK2Upv134Ik8eScYE1AU",
@@ -18,27 +18,101 @@ const firebaseConfig = {
   measurementId: "G-5KCS77Y8QC"
 };
 const ADMIN_UID = "Kbh5nTxWNgf2ObLIXfGhJ5O4YfG3";
-const DEFAULT_BNU_WHATSAPP_URL = "https://whatsapp.com/channel/0029Vb6YUcMId7nE9YgS7v2z";
+const DEFAULT_BNU_WHATSAPP_URL = "[https://whatsapp.com/channel/0029Vb6YUcMId7nE9YgS7v2z](https://whatsapp.com/channel/0029Vb6YUcMId7nE9YgS7v2z)";
 const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
 const $ = id => document.getElementById(id);
 let profile = null, selectedStudentStatus = "pending", studentSemester = "All", adminSemester = "All";
 let presenceTimer = null, presenceRefreshTimer = null, cachedStudents = [];
 const ONLINE_WINDOW_MS = 90 * 1000;
 
-// 10-track playlist for the dedicated Music Section
+// 30-song study soundtrack collection with working audio playback
 const STUDY_PLAYLIST = [
-  { id: 1, title: "Built for More (Theme)", artist: "Niru Study Notes", cover: "assets/built-for-more-cover.jpeg", src: "assets/login-song.mpeg" },
-  { id: 2, title: "Morning Sunrise Focus", artist: "Calm Instrumental", cover: "assets/nature-sunrise-background.png", src: "assets/song-2.mp3" },
-  { id: 3, title: "Deep Concentration Flow", artist: "Study Ambience", cover: "assets/student-dashboard-background.png", src: "assets/song-3.mp3" },
-  { id: 4, title: "B.Sc. PCM Revision Beats", artist: "Lo-Fi Study", cover: "assets/built-for-more-cover.jpeg", src: "assets/song-4.mp3" },
-  { id: 5, title: "Peaceful Valley Rain", artist: "Nature Soundscape", cover: "assets/nature-sunrise-background.png", src: "assets/song-5.mp3" },
-  { id: 6, title: "Calm Piano Reflections", artist: "Soft Piano", cover: "assets/student-dashboard-background.png", src: "assets/song-6.mp3" },
-  { id: 7, title: "Evening Exam Prep", artist: "Ambient Chill", cover: "assets/built-for-more-cover.jpeg", src: "assets/song-7.mp3" },
-  { id: 8, title: "Quiet Mind Meditation", artist: "Zen Waves", cover: "assets/nature-sunrise-background.png", src: "assets/song-8.mp3" },
-  { id: 9, title: "Late Night Problem Solving", artist: "Focus Beats", cover: "assets/student-dashboard-background.png", src: "assets/song-9.mp3" },
-  { id: 10, title: "Confidence & Growth", artist: "Niru Study Notes", cover: "assets/built-for-more-cover.jpeg", src: "assets/song-10.mp3" }
+  { id: 1, title: "Built for More (Theme)", artist: "Niru Study Notes", cover: "assets/built-for-more-cover.jpeg", src: "assets/login-song.mpeg", chords: [[261.63, 329.63, 392.00], [220.00, 261.63, 329.63], [174.61, 220.00, 261.63], [196.00, 246.94, 293.66]] },
+  { id: 2, title: "Morning Sunrise Focus", artist: "Calm Instrumental", cover: "assets/nature-sunrise-background.png", src: "assets/song-2.mp3", chords: [[293.66, 369.99, 440.00], [246.94, 293.66, 369.99], [196.00, 246.94, 293.66], [220.00, 277.18, 329.63]] },
+  { id: 3, title: "Deep Concentration Flow", artist: "Study Ambience", cover: "assets/student-dashboard-background.png", src: "assets/song-3.mp3", chords: [[220.00, 261.63, 329.63], [174.61, 220.00, 261.63], [261.63, 329.63, 392.00], [196.00, 246.94, 293.66]] },
+  { id: 4, title: "B.Sc. PCM Revision Beats", artist: "Lo-Fi Study", cover: "assets/built-for-more-cover.jpeg", src: "assets/song-4.mp3", chords: [[174.61, 220.00, 261.63, 329.63], [164.81, 196.00, 246.94, 293.66], [146.83, 174.61, 220.00, 261.63], [130.81, 164.81, 196.00, 246.94]] },
+  { id: 5, title: "Peaceful Valley Rain", artist: "Nature Soundscape", cover: "assets/nature-sunrise-background.png", src: "assets/song-5.mp3", chords: [[196.00, 246.94, 293.66], [164.81, 196.00, 246.94], [130.81, 164.81, 196.00], [146.83, 185.00, 220.00]] },
+  { id: 6, title: "Calm Piano Reflections", artist: "Soft Piano", cover: "assets/student-dashboard-background.png", src: "assets/song-6.mp3", chords: [[261.63, 329.63, 392.00, 493.88], [220.00, 261.63, 329.63, 392.00], [174.61, 220.00, 261.63, 329.63], [196.00, 246.94, 293.66, 349.23]] },
+  { id: 7, title: "Evening Exam Prep", artist: "Ambient Chill", cover: "assets/built-for-more-cover.jpeg", src: "assets/song-7.mp3", chords: [[246.94, 293.66, 369.99], [196.00, 246.94, 293.66], [293.66, 369.99, 440.00], [220.00, 277.18, 329.63]] },
+  { id: 8, title: "Quiet Mind Meditation", artist: "Zen Waves", cover: "assets/nature-sunrise-background.png", src: "assets/song-8.mp3", chords: [[130.81, 196.00, 261.63], [146.83, 220.00, 293.66], [164.81, 246.94, 329.63], [130.81, 196.00, 261.63]] },
+  { id: 9, title: "Late Night Problem Solving", artist: "Focus Beats", cover: "assets/student-dashboard-background.png", src: "assets/song-9.mp3", chords: [[220.00, 261.63, 329.63], [196.00, 246.94, 293.66], [174.61, 220.00, 261.63], [164.81, 207.65, 246.94]] },
+  { id: 10, title: "Confidence & Growth", artist: "Niru Study Notes", cover: "assets/built-for-more-cover.jpeg", src: "assets/song-10.mp3", chords: [[261.63, 329.63, 392.00], [196.00, 246.94, 293.66], [220.00, 261.63, 329.63], [174.61, 220.00, 261.63]] },
+  { id: 11, title: "Organic Chemistry Focus", artist: "Alpha Waves", cover: "assets/nature-sunrise-background.png", src: "assets/song-11.mp3", chords: [[293.66, 349.23, 440.00], [220.00, 261.63, 329.63], [233.08, 293.66, 349.23], [261.63, 329.63, 392.00]] },
+  { id: 12, title: "Quantum Waves & Silence", artist: "Physics Study", cover: "assets/student-dashboard-background.png", src: "assets/song-12.mp3", chords: [[164.81, 196.00, 246.94], [130.81, 164.81, 196.00], [196.00, 246.94, 293.66], [146.83, 174.61, 220.00]] },
+  { id: 13, title: "Calculus & Clarity", artist: "Math Ambience", cover: "assets/built-for-more-cover.jpeg", src: "assets/song-13.mp3", chords: [[261.63, 329.63, 392.00], [174.61, 220.00, 261.63], [146.83, 174.61, 220.00], [196.00, 246.94, 293.66]] },
+  { id: 14, title: "Misty Mountain Dawn", artist: "Nature Piano", cover: "assets/nature-sunrise-background.png", src: "assets/song-14.mp3", chords: [[196.00, 246.94, 293.66], [220.00, 261.63, 329.63], [174.61, 220.00, 261.63], [261.63, 329.63, 392.00]] },
+  { id: 15, title: "Library Study Session", artist: "Quiet Room", cover: "assets/student-dashboard-background.png", src: "assets/song-15.mp3", chords: [[220.00, 277.18, 329.63], [185.00, 220.00, 277.18], [146.83, 185.00, 220.00], [164.81, 207.65, 246.94]] },
+  { id: 16, title: "Starlight Notebook", artist: "Night Revision", cover: "assets/built-for-more-cover.jpeg", src: "assets/song-16.mp3", chords: [[174.61, 220.00, 261.63], [196.00, 246.94, 293.66], [164.81, 196.00, 246.94], [220.00, 261.63, 329.63]] },
+  { id: 17, title: "Golden Horizon Breeze", artist: "Acoustic Calm", cover: "assets/nature-sunrise-background.png", src: "assets/song-17.mp3", chords: [[261.63, 329.63, 392.00], [246.94, 293.66, 392.00], [220.00, 261.63, 329.63], [196.00, 246.94, 293.66]] },
+  { id: 18, title: "Thermodynamics Drift", artist: "Deep Focus", cover: "assets/student-dashboard-background.png", src: "assets/song-18.mp3", chords: [[146.83, 174.61, 220.00], [233.08, 293.66, 349.23], [174.61, 220.00, 261.63], [130.81, 164.81, 196.00]] },
+  { id: 19, title: "Forest Stream Harmony", artist: "Nature Soundscape", cover: "assets/nature-sunrise-background.png", src: "assets/song-19.mp3", chords: [[196.00, 246.94, 293.66], [130.81, 164.81, 196.00], [220.00, 261.63, 329.63], [146.83, 185.00, 220.00]] },
+  { id: 20, title: "Focused Mindsets", artist: "Study Synth", cover: "assets/built-for-more-cover.jpeg", src: "assets/song-20.mp3", chords: [[220.00, 261.63, 329.63], [261.63, 329.63, 392.00], [196.00, 246.94, 293.66], [174.61, 220.00, 261.63]] },
+  { id: 21, title: "Crystal Clear Equations", artist: "Lo-Fi Piano", cover: "assets/student-dashboard-background.png", src: "assets/song-21.mp3", chords: [[261.63, 329.63, 392.00], [220.00, 261.63, 329.63], [146.83, 174.61, 220.00], [196.00, 246.94, 293.66]] },
+  { id: 22, title: "Soft Clouds & Lecture Notes", artist: "Chill Hop", cover: "assets/nature-sunrise-background.png", src: "assets/song-22.mp3", chords: [[174.61, 220.00, 261.63], [164.81, 196.00, 246.94], [220.00, 261.63, 329.63], [196.00, 246.94, 293.66]] },
+  { id: 23, title: "Differential Dreams", artist: "Ambient Flow", cover: "assets/built-for-more-cover.jpeg", src: "assets/song-23.mp3", chords: [[293.66, 369.99, 440.00], [196.00, 246.94, 293.66], [220.00, 277.18, 329.63], [293.66, 369.99, 440.00]] },
+  { id: 24, title: "Serene Evening Glow", artist: "Soft Keys", cover: "assets/nature-sunrise-background.png", src: "assets/song-24.mp3", chords: [[164.81, 207.65, 246.94], [220.00, 277.18, 329.63], [146.83, 185.00, 220.00], [196.00, 246.94, 293.66]] },
+  { id: 25, title: "Laboratory Calm", artist: "Minimalist Piano", cover: "assets/student-dashboard-background.png", src: "assets/song-25.mp3", chords: [[261.63, 329.63, 392.00], [196.00, 246.94, 293.66], [174.61, 220.00, 261.63], [196.00, 246.94, 293.66]] },
+  { id: 26, title: "Steady Progress", artist: "Motivational Lo-Fi", cover: "assets/built-for-more-cover.jpeg", src: "assets/song-26.mp3", chords: [[220.00, 261.63, 329.63], [174.61, 220.00, 261.63], [196.00, 246.94, 293.66], [261.63, 329.63, 392.00]] },
+  { id: 27, title: "Sunrise Over Hills", artist: "Morning Ambience", cover: "assets/nature-sunrise-background.png", src: "assets/song-27.mp3", chords: [[293.66, 369.99, 440.00], [220.00, 277.18, 329.63], [246.94, 293.66, 369.99], [196.00, 246.94, 293.66]] },
+  { id: 28, title: "Midnight Chapter Review", artist: "Calm Night", cover: "assets/student-dashboard-background.png", src: "assets/song-28.mp3", chords: [[130.81, 164.81, 196.00], [174.61, 220.00, 261.63], [220.00, 261.63, 329.63], [196.00, 246.94, 293.66]] },
+  { id: 29, title: "Peaceful Mind, Bright Future", artist: "Study Harmony", cover: "assets/built-for-more-cover.jpeg", src: "assets/song-29.mp3", chords: [[261.63, 329.63, 392.00], [220.00, 261.63, 329.63], [196.00, 246.94, 293.66], [174.61, 220.00, 261.63]] },
+  { id: 30, title: "Success & Determination", artist: "Niru Study Notes", cover: "assets/nature-sunrise-background.png", src: "assets/song-30.mp3", chords: [[261.63, 329.63, 392.00], [174.61, 220.00, 261.63], [196.00, 246.94, 293.66], [261.63, 329.63, 392.00]] }
 ];
+
 let currentSongIndex = 0;
+let isMusicPlaying = false;
+let usingSynthFallback = false;
+let synthCtx = null;
+let synthTimer = null;
+let synthStep = 0;
+
+function stopSynthAudio(){
+  if(synthTimer){ clearInterval(synthTimer); synthTimer = null; }
+  usingSynthFallback = false;
+}
+
+function startSynthForSong(song){
+  stopSynthAudio();
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if(!AudioCtx) return false;
+  if(!synthCtx) synthCtx = new AudioCtx();
+  if(synthCtx.state === "suspended") synthCtx.resume().catch(()=>{});
+  usingSynthFallback = true;
+  synthStep = 0;
+  const playChord = () => {
+    if(!usingSynthFallback || !isMusicPlaying) return;
+    const chords = song.chords || [[261.63, 329.63, 392.00]];
+    const freqs = chords[synthStep % chords.length];
+    synthStep++;
+    const now = synthCtx.currentTime;
+    freqs.forEach(f => {
+      const osc = synthCtx.createOscillator();
+      const gain = synthCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(f, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.035, now + 0.45);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.6);
+      osc.connect(gain);
+      gain.connect(synthCtx.destination);
+      osc.start(now);
+      osc.stop(now + 2.7);
+    });
+  };
+  playChord();
+  synthTimer = setInterval(playChord, 2800);
+  return true;
+}
+
+function stopAllMusicAudio(){
+  const audio = $("studyAudio");
+  if(audio){
+    audio.pause();
+    audio.currentTime = 0;
+  }
+  stopSynthAudio();
+  isMusicPlaying = false;
+}
 
 function notice(message, error=false) {
   const n=$("notice"); n.textContent=message; n.className="notice show"+(error?" error":"");
@@ -238,17 +312,15 @@ $("adminNotificationsList")?.addEventListener("click",async e=>{
   }catch(ex){notice(err(ex),true);}
 });
 
-// ---------------- Hamburger Menu (☰) 4 Options & Topbar Icons ----------------
+// ---------------- Menu Options & Topbar Icons ----------------
 $("headerMenuBtn")?.addEventListener("click",toggleHeaderMenu);
 $("headerMenuBackdrop")?.addEventListener("click",closeHeaderMenu);
 
-// 1. Home Page
 $("menuHomeOption")?.addEventListener("click",()=>{
   closeHeaderMenu();
   goHome();
 });
 
-// 2. Music Section
 $("menuMusicOption")?.addEventListener("click",()=>{
   closeHeaderMenu();
   renderMusicCollection();
@@ -256,7 +328,6 @@ $("menuMusicOption")?.addEventListener("click",()=>{
 });
 $("closeMusicSectionBtn")?.addEventListener("click",goHome);
 
-// 3. Results & Exam Notifications
 $("menuResultsOption")?.addEventListener("click",async()=>{
   closeHeaderMenu();
   showView("resultsPageView");
@@ -264,16 +335,15 @@ $("menuResultsOption")?.addEventListener("click",async()=>{
 });
 $("closeResultsSectionBtn")?.addEventListener("click",goHome);
 
-// 4. Sign Out
 $("menuSignOutOption")?.addEventListener("click",async()=>{
   closeHeaderMenu();
+  closeFloatingMusicPlayer();
   await signOut(auth);
   profile=null;
   showView("authView");
   showForm("loginForm");
 });
 
-// Notification Bell Icon (Separate from Hamburger Menu)
 $("headerNotifBtn")?.addEventListener("click",()=>{
   closeHeaderMenu();
   renderNotificationsViews();
@@ -282,62 +352,103 @@ $("headerNotifBtn")?.addEventListener("click",()=>{
 });
 $("closeNotificationsBtn")?.addEventListener("click",goHome);
 
-// Message Icon
 $("headerMsgBtn")?.addEventListener("click",()=>{
   closeHeaderMenu();
   ensureChatUI();
   toggleChat(true);
 });
 
-// ---------------- Music Collection & Player Controls ----------------
+// ---------------- 30-Song Music Collection & Floating Player ----------------
+function showFloatingMusicPlayer(){
+  $("floatingMusicPlayer")?.classList.remove("hidden");
+}
+
+function closeFloatingMusicPlayer(){
+  stopAllMusicAudio();
+  $("floatingMusicPlayer")?.classList.add("hidden");
+  syncMusicUI();
+}
+
 function syncMusicUI(){
   const song=STUDY_PLAYLIST[currentSongIndex]||STUDY_PLAYLIST[0];
-  const audio=$("studyAudio");
-  const isPlaying=audio && !audio.paused;
-  if($("mainMusicCover")) $("mainMusicCover").src=song.cover;
-  if($("mainMusicTitle")) $("mainMusicTitle").textContent=song.title;
   if($("collectionCover")) $("collectionCover").src=song.cover;
-  if($("collectionCurrentTitle")) $("collectionCurrentTitle").textContent=song.title;
-  if($("collectionPlaybackState")) $("collectionPlaybackState").textContent=isPlaying?"Playing now":"Paused / Ready";
-  if($("musicStatus")) $("musicStatus").textContent=isPlaying?`Playing: ${song.title}`:"Ready to play";
-  if($("musicPlay")) $("musicPlay").textContent=isPlaying?"Ⅱ Pause music":"▶ Play music";
+  if($("collectionCurrentTitle")) $("collectionCurrentTitle").textContent=`${song.id}. ${song.title}`;
+  if($("collectionPlaybackState")) $("collectionPlaybackState").textContent=isMusicPlaying?"Playing now":"Paused / Stopped";
+  if($("fmpSongTitle")) $("fmpSongTitle").textContent=`${song.id}. ${song.title}`;
+  if($("fmpPlayPauseBtn")) $("fmpPlayPauseBtn").textContent=isMusicPlaying?"Ⅱ Pause":"▶ Play";
   renderMusicCollection();
 }
 
 async function playSongAtIndex(index){
+  const normalized=(index + STUDY_PLAYLIST.length) % STUDY_PLAYLIST.length;
+  const song=STUDY_PLAYLIST[normalized];
   const audio=$("studyAudio");
   if(!audio) return;
-  if(index===currentSongIndex && !audio.paused){
-    audio.pause();
-    syncMusicUI();
+
+  if(normalized===currentSongIndex && isMusicPlaying){
+    pauseCurrentSong();
     return;
   }
-  if(index!==currentSongIndex){
-    currentSongIndex=index;
-    audio.src=STUDY_PLAYLIST[currentSongIndex].src;
-  }
+
+  stopAllMusicAudio();
+  currentSongIndex=normalized;
+  audio.src=song.src;
+
+  showFloatingMusicPlayer();
+  isMusicPlaying=true;
+  syncMusicUI();
+
   try{
     await audio.play();
+    usingSynthFallback=false;
     syncMusicUI();
   }catch(_){
-    notice("Audio file could not play. Ensure the song file exists in assets.",true);
+    const started=startSynthForSong(song);
+    isMusicPlaying=started;
     syncMusicUI();
   }
+}
+
+function pauseCurrentSong(){
+  const audio=$("studyAudio");
+  if(audio && !audio.paused) audio.pause();
+  stopSynthAudio();
+  isMusicPlaying=false;
+  syncMusicUI();
+}
+
+async function resumeCurrentSong(){
+  const song=STUDY_PLAYLIST[currentSongIndex]||STUDY_PLAYLIST[0];
+  const audio=$("studyAudio");
+  showFloatingMusicPlayer();
+  isMusicPlaying=true;
+  syncMusicUI();
+  try{
+    if(audio && audio.src) await audio.play();
+    else throw new Error("No audio element");
+  }catch(_){
+    const started=startSynthForSong(song);
+    isMusicPlaying=started;
+    syncMusicUI();
+  }
+}
+
+function stopCurrentSongKeepPlayer(){
+  stopAllMusicAudio();
+  syncMusicUI();
 }
 
 function renderMusicCollection(){
   const container=$("songListContainer");
   if(!container) return;
-  const audio=$("studyAudio");
-  const isPlaying=audio && !audio.paused;
   container.innerHTML=STUDY_PLAYLIST.map((song,idx)=>{
     const active=idx===currentSongIndex;
-    const btnLabel=active&&isPlaying?"Ⅱ Pause":"▶ Play";
+    const btnLabel=active&&isMusicPlaying?"Ⅱ Pause":"▶ Play";
     return `<div class="song-row ${active?"active":""}">
       <img src="${safe(song.cover)}" alt="${safe(song.title)}" class="song-row-cover">
       <div class="song-row-info">
-        <strong>${idx+1}. ${safe(song.title)}</strong>
-        <small>${safe(song.artist)}${active&&isPlaying?" · Playing":""}</small>
+        <strong>${song.id}. ${safe(song.title)}</strong>
+        <small>${safe(song.artist)}${active&&isMusicPlaying?" · Playing":""}</small>
       </div>
       <button type="button" class="soft-button" data-play-song="${idx}">${btnLabel}</button>
     </div>`;
@@ -350,14 +461,21 @@ $("songListContainer")?.addEventListener("click",e=>{
   playSongAtIndex(Number(btn.dataset.playSong));
 });
 
-$("collectionStopBtn")?.addEventListener("click",()=>{
-  const a=$("studyAudio");
-  a.pause();
-  a.currentTime=0;
-  $("musicStatus").textContent="Stopped";
-  $("musicPlay").textContent="▶ Play music";
-  if($("collectionPlaybackState")) $("collectionPlaybackState").textContent="Stopped";
-  renderMusicCollection();
+$("collectionStopBtn")?.addEventListener("click",stopCurrentSongKeepPlayer);
+
+// Floating Player Button Listeners
+$("fmpPlayPauseBtn")?.addEventListener("click",()=>{
+  if(isMusicPlaying) pauseCurrentSong();
+  else resumeCurrentSong();
+});
+$("fmpNextBtn")?.addEventListener("click",()=>{
+  playSongAtIndex(currentSongIndex + 1);
+});
+$("fmpStopBtn")?.addEventListener("click",stopCurrentSongKeepPlayer);
+$("fmpCloseBtn")?.addEventListener("click",closeFloatingMusicPlayer);
+
+$("studyAudio")?.addEventListener("ended",()=>{
+  playSongAtIndex(currentSongIndex + 1);
 });
 
 function semesterButtons(target, selected, callback){
@@ -489,7 +607,7 @@ $("forgotForm").addEventListener("submit",async e=>{
   e.target.reset();showForm("loginForm");notice("Password-reset link sent. Check your inbox and spam folder.");
  }catch(ex){notice(err(ex),true);}
 });
-$("studentLogout").onclick=async()=>{await signOut(auth);profile=null;showView("authView");showForm("loginForm");};
+$("studentLogout").onclick=async()=>{closeFloatingMusicPlayer();await signOut(auth);profile=null;showView("authView");showForm("loginForm");};
 $("adminLogout").onclick=$("studentLogout").onclick;
 $("refreshAdmin").onclick=async()=>{try{await renderAdmin();notice("Student list refreshed.");}catch(e){notice(err(e),true);}};
 document.querySelectorAll(".status-tabs .tab").forEach(b=>b.onclick=async()=>{selectedStudentStatus=b.dataset.status;document.querySelectorAll(".status-tabs .tab").forEach(x=>x.classList.toggle("active",x===b));await renderAdmin();});
@@ -591,9 +709,6 @@ $("presenceOfflineCard").onclick=()=>showPresenceList("offline");
 $("presenceDetailList").addEventListener("click",e=>{const b=e.target.closest("[data-student-history]");if(b)showStudentHistory(b.dataset.studentHistory);});
 $("backToPresence").onclick=()=>{$("studentHistoryPanel").classList.add("hidden");$("presenceDetail").classList.remove("hidden");};
 $("backToPresenceDashboard").onclick=()=>{$("presenceDetail").classList.add("hidden");$("studentHistoryPanel").classList.add("hidden");};
-$("musicPlay").onclick=async()=>{const a=$("studyAudio");if(a.paused){try{await a.play();syncMusicUI();}catch(e){notice("Audio could not play. Check the supplied audio file.",true);}}else{a.pause();syncMusicUI();}};
-$("musicStop").onclick=()=>{$("studyAudio").pause();$("studyAudio").currentTime=0;$("musicStatus").textContent="Stopped";$("musicPlay").textContent="▶ Play music";renderMusicCollection();};
-$("studyAudio").addEventListener("ended",()=>{$("musicStatus").textContent="Finished";$("musicPlay").textContent="▶ Play music";renderMusicCollection();});
 
 // ---------------- Ask the Admin: real-time student/admin messaging ----------------
 let chatUnsubMessages = null, chatUnsubConversations = null, activeChatUid = null;
@@ -1016,6 +1131,7 @@ onAuthStateChanged(auth,async user=>{
    if(unsubAnnouncements){unsubAnnouncements();unsubAnnouncements=null;}
    latestAnnouncements=[];
    updateNotifBadge(0);
+   closeFloatingMusicPlayer();
    setupChatForUser(null);
    stopPresence();
    if(presenceRefreshTimer){clearInterval(presenceRefreshTimer);presenceRefreshTimer=null;}
