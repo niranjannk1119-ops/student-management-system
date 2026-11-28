@@ -17,7 +17,7 @@ body{
 /* Top Header */
 .topbar{
   height:52px;
-  background:linear-gradient(180deg,rgba(7,31,64,.72),rgba(7,31,64,.30));
+  background:linear-gradient(180deg,rgba(7,31,64,.74),rgba(7,31,64,.32));
   backdrop-filter:blur(10px);
   -webkit-backdrop-filter:blur(10px);
   color:#fff;
@@ -27,15 +27,89 @@ body{
   padding:0 14px;
   gap:10px;
   flex:none;
+  position:relative;
+  z-index:80;
 }
 .topbar-left{display:flex;align-items:center;gap:10px;min-width:0}
-.topbar-right{display:flex;align-items:center;gap:10px;flex:none}
-.topbar-icon{display:inline-flex;align-items:center;justify-content:center;color:#fff;position:relative}
-.notif-dot{position:absolute;top:0;right:0;width:7px;height:7px;border-radius:50%;background:#ff3b30;border:1.5px solid #083e75}
+.topbar-right{display:flex;align-items:center;gap:12px;flex:none}
+.topbar-icon-btn{
+  background:transparent;
+  border:0;
+  color:#fff;
+  padding:6px;
+  border-radius:10px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  position:relative;
+  cursor:pointer;
+}
+.topbar-icon-btn:hover{background:rgba(255,255,255,.15)}
+.notif-dot{position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:#ff3b30;border:1.5px solid #083e75}
+.header-unread-badge{
+  position:absolute;
+  top:0;
+  right:-2px;
+  min-width:16px;
+  height:16px;
+  padding:0 4px;
+  border-radius:999px;
+  background:#1769e0;
+  color:#fff;
+  font-size:10px;
+  font-weight:700;
+  display:grid;
+  place-items:center;
+  border:1.5px solid #083e75;
+}
 .brand-logo{width:34px;height:34px;object-fit:cover;border-radius:8px;flex:none}
 .brand-copy{margin:0;text-align:left;min-width:0}
 .brand-copy h1{font-size:16px;font-weight:700;margin:0;line-height:1.15;color:#fff;white-space:nowrap}
 .brand-copy p{margin:1px 0 0;font-size:11px;color:rgba(255,255,255,.88);white-space:nowrap}
+
+/* Header Menu Dropdown (Three functional options) */
+.header-menu-backdrop{
+  position:fixed;
+  inset:0;
+  background:rgba(6,20,42,.38);
+  z-index:110;
+}
+.header-menu-dropdown{
+  position:fixed;
+  top:90px;
+  left:14px;
+  z-index:120;
+  width:min(270px,calc(100vw - 28px));
+  background:rgba(255,255,255,.96);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  border:1px solid rgba(255,255,255,.85);
+  border-radius:16px;
+  padding:6px;
+  box-shadow:0 16px 40px rgba(8,28,58,.28);
+  display:grid;
+  gap:4px;
+}
+.header-menu-item{
+  width:100%;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:11px 12px;
+  border:0;
+  border-radius:11px;
+  background:transparent;
+  color:#142642;
+  font-size:14px;
+  font-weight:600;
+  text-decoration:none;
+  text-align:left;
+  cursor:pointer;
+}
+.header-menu-item:hover{background:#edf4ff}
+.header-menu-item.menu-item-danger{color:#b42332}
+.header-menu-item.menu-item-danger:hover{background:#fff1f2}
+.menu-item-icon{font-size:16px;line-height:1}
 
 .wrap{max-width:1200px;margin:14px auto;padding:0 12px}
 
@@ -95,270 +169,36 @@ body{
 .music-waveform span:nth-child(8){height:14px}
 .music-waveform span:nth-child(9){height:6px}
 
-.soft-button{background:#e9effc;color:#1b3e76;border:1px solid rgba(13,79,208,.14);border-radius:10px;padding:6px 11px;font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap}
-.primary{background:#0d4fd0;color:#fff;border:0;border-radius:12px;padding:10px 14px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
-.primary:hover{background:#073eaa}
-.full,.wide{width:100%}
-.text-button{background:none;border:0;color:#0d55d8;cursor:pointer;font-size:14px}
-.full-text{display:block;margin:10px auto}
-
-/* Auth View */
-.auth-wrap{display:flex;justify-content:center}
-.auth-card{width:min(100%,460px);padding:24px}
-.auth-card h2{font-size:24px;margin:6px 0}
-.auth-card form label,.material-form label,.inline-form label{display:block;font-size:13px;color:#2b4365;font-weight:600;margin:12px 0}
-.auth-card input,.material-form input,.material-form select,.inline-form input{display:block;width:100%;margin-top:5px;padding:11px 12px;border:1px solid #cdd9eb;border-radius:10px;font-size:14px;background:rgba(255,255,255,.92)}
-.checkline{display:flex!important;align-items:center;gap:8px}
-.checkline input{width:auto!important;margin:0!important}
-.switchline{text-align:center;color:#7183a0}
-.muted,.help,.hint{color:#536885}
-.help{font-size:12px}
-.hint,.small{font-size:11px}
-.blue-text{color:#0d55d8}
-.notice{display:none;padding:8px 12px;border-radius:10px;margin:4px 0;font-size:12px}
-.notice.show{display:block;background:#e4f8ed;color:#087b4d}
-.notice.error{background:#ffeded;color:#b42332}
-.hidden{display:none!important}
-.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.section-head h2{margin:4px 0}
-
-/* Account Card */
-.student-welcome-image{
-  border-radius:20px;
-  overflow:hidden;
-  position:relative;
+/* Dedicated Music Collection Section */
+.music-collection-card{max-width:600px;margin:0 auto}
+.now-playing-banner{
   display:flex;
   align-items:center;
-  background:linear-gradient(135deg,rgba(255,255,255,.24),rgba(13,44,82,.38)),url("assets/student-dashboard-background.png?v=2") center 52%/cover;
-  backdrop-filter:blur(14px);
-  -webkit-backdrop-filter:blur(14px);
-  border:1px solid rgba(255,255,255,.65);
-  box-shadow:0 8px 22px rgba(12,35,68,.18);
+  gap:12px;
+  padding:12px;
+  margin:12px 0;
+  border-radius:16px;
+  background:rgba(235,243,255,.88);
+  border:1px solid rgba(13,79,208,.16);
 }
-.account-background{padding:11px 13px}
-.account-overlay{
-  position:relative;
-  z-index:2;
-  width:100%;
+.collection-active-cover{width:54px;height:54px;border-radius:12px;object-fit:cover;flex:none}
+.now-playing-meta{flex:1;min-width:0;display:flex;flex-direction:column}
+.now-playing-meta strong{font-size:14px;color:#112340;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song-list{display:grid;gap:8px;max-height:58dvh;overflow-y:auto;padding-right:2px}
+.song-row{
   display:flex;
   align-items:center;
-  gap:11px;
-  color:#fff;
-}
-.account-avatar{
-  width:48px;
-  height:48px;
-  border-radius:50%;
-  background:rgba(219,234,254,.92);
-  color:#4b83c3;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  flex:none;
-}
-.account-avatar svg{width:26px;height:26px}
-.account-divider{width:1px;align-self:stretch;background:rgba(255,255,255,.45)}
-.account-info-col{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.account-label{color:rgba(255,255,255,.9);font-size:10px;font-weight:700;letter-spacing:.08em}
-.account-name-row h2{color:#fff;margin:0;font-size:17px;font-weight:700;line-height:1.15;overflow-wrap:anywhere}
-.account-email-line{display:flex;align-items:center;gap:5px}
-.account-email-line #studentEmail{color:#fff;margin:0;font-size:12px;overflow-wrap:anywhere}
-.account-email-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px}
-
-.status{display:inline-flex;align-items:center;margin:0;padding:4px 11px;border-radius:999px;background:#fff2d8;color:#986400;font-size:11px;font-weight:600;white-space:nowrap}
-.status.approved{background:#48bb78;color:#fff}
-.account-signout{
-  display:inline-flex;
-  align-items:center;
-  gap:5px;
-  padding:5px 11px;
-  border-radius:10px;
-  color:#fff;
-  font-size:11.5px;
-  border:1px solid rgba(255,255,255,.88);
-  background:rgba(255,255,255,.16);
-  backdrop-filter:blur(7px);
-  -webkit-backdrop-filter:blur(7px);
-}
-
-/* Learning Journey Hero Overrides */
-.student-dashboard-hero .hero-shade{background:linear-gradient(90deg,rgba(12,30,54,.30),rgba(12,30,54,.06))}
-.student-dashboard-hero .hero-copy{
-  position:relative;
-  background:transparent;
-  padding:11px 14px 11px 22px;
-  margin:0;
-  border-radius:0;
-}
-.student-dashboard-hero .hero-copy::before{
-  content:"";
-  position:absolute;
-  left:11px;
-  top:11px;
-  bottom:11px;
-  width:3.5px;
-  border-radius:4px;
-  background:linear-gradient(180deg,#a855f7,#6366f1);
-}
-.student-dashboard-hero .hero-copy,
-.student-dashboard-hero .hero-copy .eyebrow,
-.student-dashboard-hero .hero-copy h2,
-.student-dashboard-hero .hero-copy p{
-  color:#fff!important;
-  text-shadow:0 1px 8px rgba(0,0,0,.32)!important;
-}
-
-/* Section Icon Headings */
-.section-icon-heading{display:flex;align-items:center;gap:7px;margin-top:1px}
-.section-icon-heading h2{margin:0;font-size:16px;font-weight:700;color:#112340}
-
-/* Semester Tabs & Materials */
-.semester-tabs,.status-tabs{display:flex;gap:5px;flex-wrap:wrap;margin:7px 0}
-.tab{border:1px solid rgba(25,55,95,.14);background:rgba(255,255,255,.72);color:#1f3554;border-radius:10px;padding:5px 10px;font-size:11.5px;font-weight:600;cursor:pointer}
-.tab.active{background:#0d4fd0;color:#fff;border-color:#0d4fd0}
-.material-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px}
-.material-grid > p.muted{
-  margin:0;
-  padding:8px 11px 8px 34px;
-  border-radius:11px;
-  background:rgba(255,255,255,.68) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230d4fd0' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z'/%3E%3Cpath d='M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z'/%3E%3C/svg%3E") 11px center no-repeat;
+  gap:10px;
+  padding:8px 10px;
+  border-radius:13px;
+  background:rgba(255,255,255,.85);
   border:1px solid rgba(25,55,95,.1);
-  color:#1f3554;
-  font-size:12px;
 }
-.material-card,.list-item{border:1px solid #dce6f4;border-radius:11px;padding:9px 11px;background:rgba(255,255,255,.88)}
-.material-card h3{margin:0 0 2px;font-size:13px}
-.material-card a{color:#0757c8;text-decoration:none;font-weight:600;font-size:12px}
+.song-row.active{border-color:#0d4fd0;background:#eef5ff}
+.song-row-cover{width:42px;height:42px;border-radius:9px;object-fit:cover;flex:none}
+.song-row-info{flex:1;min-width:0}
+.song-row-info strong{display:block;font-size:13px;color:#112340;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song-row-info small{display:block;font-size:11px;color:#536885}
 
-/* Password Form */
-.inline-form,.material-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.inline-form label,.material-form label{margin:0;font-size:11.5px}
-.pwd-input-box{position:relative;display:block;margin-top:3px}
-.pwd-input-box input{margin-top:0!important;padding:7px 34px 7px 10px!important;font-size:12.5px!important;border-radius:9px!important}
-.pwd-eye-btn{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;color:#4a607a;padding:2px;display:inline-flex;align-items:center;cursor:pointer}
-.wide{grid-column:1/-1}
-
-.list{display:grid;gap:10px;margin-top:14px}
-.list-item{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.list-item p{margin:4px 0;color:#7183a0;font-size:13px}
-.actions{display:flex;gap:8px;flex-wrap:wrap}
-.danger{background:#c8102e;color:#fff;border:0;border-radius:8px;padding:10px 13px;cursor:pointer}
-.approve{background:#0b8a55;color:#fff;border:0;border-radius:8px;padding:10px 13px;cursor:pointer}
-hr{border:0;border-top:1px solid #e5ecf6;margin:22px 0}
-footer{text-align:center;color:rgba(255,255,255,.88);padding:12px 0 20px;font-size:12px}
-
-/* ==========================================================================
-   SINGLE-SCREEN NO-SCROLL MOBILE DASHBOARD (When #studentView is active)
-   ========================================================================== */
-body:not(.auth-mode):has(#studentView:not(.hidden)){
-  height:100dvh;
-  max-height:100dvh;
-  overflow:hidden;
-  display:flex;
-  flex-direction:column;
-  background-attachment:scroll;
-}
-body:not(.auth-mode):has(#studentView:not(.hidden)) .wrap{
-  flex:1 1 auto;
-  min-height:0;
-  width:100%;
-  max-width:600px;
-  margin:0 auto;
-  padding:4px 10px 8px;
-  display:flex;
-  flex-direction:column;
-  overflow:hidden;
-}
-body:not(.auth-mode):has(#studentView:not(.hidden)) #studentView{
-  flex:1 1 auto;
-  min-height:0;
-  display:grid;
-  grid-template-rows:auto auto auto minmax(0,1fr) auto;
-  gap:6px;
-  overflow:hidden;
-}
-body:not(.auth-mode):has(#studentView:not(.hidden)) .card,
-body:not(.auth-mode):has(#studentView:not(.hidden)) .student-welcome-image,
-body:not(.auth-mode):has(#studentView:not(.hidden)) .hero{
-  margin:0;
-  border-radius:18px;
-}
-body:not(.auth-mode):has(#studentView:not(.hidden)) .account-background{padding:8px 11px}
-body:not(.auth-mode):has(#studentView:not(.hidden)) .account-avatar{width:42px;height:42px}
-body:not(.auth-mode):has(#studentView:not(.hidden)) .account-avatar svg{width:22px;height:22px}
-body:not(.auth-mode):has(#studentView:not(.hidden)) .account-name-row h2{font-size:15.5px}
-body:not(.auth-mode):has(#studentView:not(.hidden)) .account-email-line #studentEmail{font-size:11px}
-body:not(.auth-mode):has(#studentView:not(.hidden)) .status{padding:3px 9px;font-size:10.5px}
-body:not(.auth-mode):has(#studentView:not(.hidden)) .account-signout{padding:4px 9px;font-size:11px}
-
-body:not(.auth-mode):has(#studentView:not(.hidden)) .music-card{padding:8px 11px;gap:10px}
-body:not(.auth-mode):has(#studentView:not(.hidden)) .music-cover{width:48px;height:48px;border-radius:10px}
-body:not(.auth-mode):has(#studentView:not(.hidden)) .music-info h2{font-size:13.5px}
-body:not(.auth-mode):has(#studentView:not(.hidden)) .music-info p{font-size:10.5px;margin-bottom:4px}
-body:not(.auth-mode):has(#studentView:not(.hidden)) .soft-button{padding:4px 9px;font-size:11px}
-body:not(.auth-mode):has(#studentView:not(.hidden)) #musicStatus{font-size:10px;display:inline-block;margin-top:2px}
-
-body:not(.auth-mode):has(#studentView:not(.hidden)) .student-dashboard-hero{height:auto;min-height:0;aspect-ratio:auto}
-body:not(.auth-mode):has(#studentView:not(.hidden)) .student-dashboard-hero .hero-copy{padding:8px 12px 8px 19px}
-body:not(.auth-mode):has(#studentView:not(.hidden)) .student-dashboard-hero .hero-copy::before{left:9px;top:8px;bottom:8px;width:3px}
-body:not(.auth-mode):has(#studentView:not(.hidden)) .student-dashboard-hero h2{font-size:17px;margin:2px 0}
-body:not(.auth-mode):has(#studentView:not(.hidden)) .student-dashboard-hero p{font-size:11px;line-height:1.25;margin:1px 0}
-body:not(.auth-mode):has(#studentView:not(.hidden)) .student-dashboard-hero .hero-sub{display:none}
-
-body:not(.auth-mode):has(#studentView:not(.hidden)) .library-card{
-  padding:9px 11px;
-  display:flex;
-  flex-direction:column;
-  min-height:0;
-  overflow:hidden;
-}
-body:not(.auth-mode):has(#studentView:not(.hidden)) .library-card > p.muted{font-size:11px;margin:1px 0 4px}
-body:not(.auth-mode):has(#studentView:not(.hidden)) .semester-tabs{gap:4px;margin:2px 0 5px}
-body:not(.auth-mode):has(#studentView:not(.hidden)) .tab{padding:4px 8px;font-size:10.5px;border-radius:8px}
-body:not(.auth-mode):has(#studentView:not(.hidden)) #studentMaterials{
-  flex:1 1 auto;
-  min-height:0;
-  overflow-y:auto;
-  align-content:start;
-}
-
-body:not(.auth-mode):has(#studentView:not(.hidden)) .password-card{padding:9px 11px}
-body:not(.auth-mode):has(#studentView:not(.hidden)) .password-card > p.muted{font-size:10.5px;margin:1px 0 5px}
-body:not(.auth-mode):has(#studentView:not(.hidden)) .password-card .inline-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-body:not(.auth-mode):has(#studentView:not(.hidden)) .password-card .inline-form label{font-size:10.5px}
-body:not(.auth-mode):has(#studentView:not(.hidden)) .password-card .pwd-input-box input{padding:5px 28px 5px 8px!important;font-size:11.5px!important}
-body:not(.auth-mode):has(#studentView:not(.hidden)) .password-card button.primary{padding:7px 10px;font-size:12px;border-radius:10px}
-body:not(.auth-mode):has(#studentView:not(.hidden)) footer{display:none}
-
-@media(max-width:650px){
-  .auth-card{padding:20px 18px}
-  #adminView .section-head{align-items:flex-start;flex-direction:column}
-  #adminView .material-form{grid-template-columns:1fr}
-  #adminView .wide{grid-column:auto}
-  #adminView .list-item{align-items:flex-start;flex-direction:column}
-}
-
-/* Live student presence and individual history */
-.presence-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}
-.presence-stat{display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;padding:18px;border:1px solid #dce6f4;border-radius:13px;background:#f8fbff;color:#31527f;cursor:pointer;min-height:112px}
-.presence-stat strong{font-size:28px;color:#0757b8;line-height:1.2}.presence-stat small,.presence-stat span{font-size:12px;color:#7183a0}
-.presence-stat.online-stat{border:2px solid #16885b;background:#f0fbf5}
-.student-presence-row{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 17px;border:1px solid #dce6f4;border-radius:12px;background:#fff;text-align:left;cursor:pointer;color:#1c2d49}
-.student-presence-row:hover{background:#f6f9ff;border-color:#9bb8e6}
-.student-presence-row small,.history-row small{display:block;color:#7183a0;font-size:13px;margin-top:3px}
-.presence-dot{font-size:12px;font-weight:700;border-radius:20px;padding:6px 10px;white-space:nowrap}
-.presence-dot.online{background:#e4f8ed;color:#087b4d}.presence-dot.offline{background:#edf0f5;color:#667085}
-.history-row{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid #dce6f4;border-radius:11px;background:#fbfdff}
-.history-number{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:#e9effc;color:#1454bb;font-weight:700}
-@media(max-width:650px){.presence-stats{grid-template-columns:1fr}.student-presence-row{align-items:flex-start;flex-direction:column}}
-
-/* Student three-dot management menu (Preserved intact) */
-.student-menu{position:relative;flex:none}
-.student-menu summary{list-style:none;cursor:pointer;width:38px;height:38px;display:grid;place-items:center;border-radius:9px;background:#edf3ff;color:#174b91;font-size:25px;font-weight:700}
-.student-menu summary::-webkit-details-marker{display:none}
-.student-menu[open] summary{background:#dce9ff}
-.student-menu-items{position:absolute;right:0;top:43px;z-index:20;min-width:185px;padding:6px;background:#fff;border:1px solid #dbe5f4;border-radius:11px;box-shadow:0 12px 30px rgba(18,44,83,.18);display:grid;gap:3px}
-.student-menu-items button{border:0;background:transparent;text-align:left;padding:10px 12px;border-radius:7px;color:#244365;cursor:pointer}
-.student-menu-items button:hover{background:#edf3ff}
-.student-menu-items .menu-delete{color:#b42332}
-.manage-dialog{width:min(92vw,520px);border:0;border-radius:16px;padding:24px;box
+/* Results & Exam Notifications Page */
+.results-card{max-width:560px;margin:20px auto;padding
