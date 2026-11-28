@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#083e75">
 <meta name="description" content="Niru Study Notes student learning portal">
 <link rel="icon" type="image/png" href="assets/niru-study-notes-logo.png">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 <title>Niru Study Notes</title>
 </head>
 <body class="auth-mode">
@@ -30,14 +30,14 @@
     </div>
   </div>
 
-  <!-- Right side: ONLY Notifications and Messages icons -->
+  <!-- Right side: Separate Notifications and Messages icons -->
   <div class="topbar-right">
-    <button id="headerNotifBtn" class="topbar-icon-btn" type="button" aria-label="Notifications">
+    <button id="headerNotifBtn" class="topbar-icon-btn" type="button" aria-label="Admin Notifications">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
         <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
       </svg>
-      <span id="headerNotifDot" class="notif-dot"></span>
+      <span id="headerNotifBadge" class="header-notif-badge hidden"></span>
     </button>
 
     <button id="headerMsgBtn" class="topbar-icon-btn" type="button" aria-label="Messages">
@@ -49,17 +49,21 @@
   </div>
 </header>
 
-<!-- Header Navigation / Three-Dot Menu Dropdown -->
+<!-- Hamburger Menu (☰) Dropdown with exact 4 options -->
 <div id="headerMenuBackdrop" class="header-menu-backdrop hidden"></div>
 <nav id="headerMenuDropdown" class="header-menu-dropdown hidden" aria-label="Dashboard Menu">
+  <button type="button" id="menuHomeOption" class="header-menu-item">
+    <span class="menu-item-icon">🏠</span>
+    <span>Home Page</span>
+  </button>
   <button type="button" id="menuMusicOption" class="header-menu-item">
     <span class="menu-item-icon">🎵</span>
     <span>Music Section</span>
   </button>
-  <a id="menuResultsOption" class="header-menu-item" href="?view=results" target="_blank" rel="noopener">
+  <button type="button" id="menuResultsOption" class="header-menu-item">
     <span class="menu-item-icon">📢</span>
     <span>Results &amp; Exam Notifications</span>
-  </a>
+  </button>
   <button type="button" id="menuSignOutOption" class="header-menu-item menu-item-danger">
     <span class="menu-item-icon">🚪</span>
     <span>Sign Out</span>
@@ -229,7 +233,7 @@
     </section>
   </section>
 
-  <!-- DEDICATED MUSIC SECTION (Opened from Header Menu -> Music Section) -->
+  <!-- DEDICATED MUSIC SECTION (Opened from Hamburger Menu -> Music Section) -->
   <section id="musicCollectionView" class="hidden">
     <div class="card music-collection-card">
       <div class="section-head">
@@ -237,7 +241,7 @@
           <span class="eyebrow blue-text">STUDY SOUNDTRACK</span>
           <h2>Music Section</h2>
         </div>
-        <button id="closeMusicSectionBtn" class="soft-button" type="button">← Back to Dashboard</button>
+        <button id="closeMusicSectionBtn" class="soft-button" type="button">← Back to Home</button>
       </div>
 
       <div class="now-playing-banner">
@@ -254,23 +258,58 @@
     </div>
   </section>
 
-  <!-- RESULTS & EXAM NOTIFICATIONS PAGE (Opened in new tab via ?view=results) -->
+  <!-- RESULTS & EXAM NOTIFICATIONS SECTION (Opened from Hamburger Menu -> Results & Exam Notifications) -->
   <section id="resultsPageView" class="hidden">
     <div class="card results-card">
-      <span class="eyebrow blue-text">OFFICIAL UPDATES</span>
-      <h2>University Results &amp; Exam Notifications</h2>
-      <p class="results-lead">Stay updated with the latest university examination notifications, examination timetables and results.</p>
-      <p class="results-sub">Join our official University WhatsApp Channel to receive the latest updates about examination notifications and results.</p>
-      <div class="results-action-box">
-        <a id="joinWhatsappBtn" class="primary whatsapp-btn hidden" href="#" target="_blank" rel="noopener noreferrer">Join WhatsApp Channel</a>
-        <p id="whatsappUnavailableMsg" class="muted">The official WhatsApp Channel link has not been published by the administrator yet.</p>
+      <div class="section-head">
+        <div>
+          <span class="eyebrow blue-text">BENGALURU NORTH UNIVERSITY</span>
+          <h2>University Results &amp; Exam Notifications</h2>
+        </div>
+        <button id="closeResultsSectionBtn" class="soft-button" type="button">← Back to Home</button>
       </div>
+      <p class="results-lead">Stay updated with the latest university examination notifications, examination timetables and results.</p>
+      <p class="results-sub">Join our official Bengaluru North University WhatsApp Channel to receive the latest updates about examination notifications and results.</p>
+      <div class="results-action-box">
+        <a id="joinWhatsappBtn" class="primary whatsapp-btn" href="https://whatsapp.com/channel/0029Vb6YUcMId7nE9YgS7v2z" target="_blank" rel="noopener noreferrer">Join WhatsApp Channel ↗</a>
+        <p id="whatsappUnavailableMsg" class="muted hidden">The official WhatsApp Channel link is temporarily unavailable.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- STUDENT NOTIFICATIONS VIEW (Opened from Header Notification Bell Icon - View Only) -->
+  <section id="notificationsView" class="hidden">
+    <div class="card notifications-card">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow blue-text">ANNOUNCEMENTS &amp; UPDATES</span>
+          <h2>Notifications</h2>
+        </div>
+        <button id="closeNotificationsBtn" class="soft-button" type="button">← Back to Home</button>
+      </div>
+      <p class="muted">Official notifications and announcements sent by <strong>Admin</strong>.</p>
+      <div id="studentNotificationsList" class="notif-feed-list"></div>
     </div>
   </section>
 
   <!-- ADMIN VIEW -->
   <section id="adminView" class="hidden">
     <div class="card section-head"><div><span class="eyebrow blue-text">YOUR ACCOUNT</span><h2>Administrator account</h2><p id="adminEmail" class="muted"></p><p>Administrator access configured.</p></div><button id="adminLogout" class="soft-button">Sign Out</button></div>
+
+    <!-- Admin Notification & Announcement Management -->
+    <section class="card">
+      <span class="eyebrow blue-text">ADMIN NOTIFICATIONS &amp; ANNOUNCEMENTS</span>
+      <h2>Send Notification to Students</h2>
+      <p class="muted">Send notifications or general announcements to all students. Sender displays clearly as <strong>Admin</strong>.</p>
+      <form id="sendNotificationForm" class="material-form">
+        <label class="wide">Notification title<input id="notifTitleInput" placeholder="e.g. Semester Exam Timetable Published" maxlength="140" required></label>
+        <label class="wide">Message<textarea id="notifMessageInput" rows="3" maxlength="1000" placeholder="Write your announcement or notification for students…" required></textarea></label>
+        <button class="primary wide" type="submit">Send Notification as Admin</button>
+      </form>
+      <h3>Sent Notifications</h3>
+      <div id="adminNotificationsList" class="list"></div>
+    </section>
+
     <section class="card"><span class="eyebrow blue-text">YOUR STUDY SPACE</span><h2>Study Library</h2><p class="muted">Manage materials published for students.</p><div class="semester-tabs" id="adminSemesterTabs"></div><div id="adminMaterialCards" class="material-grid"></div></section>
     <section class="card">
       <div class="section-head"><div><span class="eyebrow blue-text">ADMINISTRATOR PANEL</span><h2>Student Management</h2><p class="muted">Review registrations and manage resources.</p></div><button id="refreshAdmin" class="soft-button">Refresh list</button></div>
@@ -282,9 +321,9 @@
         <label class="wide">PDF URL<input id="materialUrl" type="url" placeholder="https://drive.google.com/..." required></label>
         <button class="primary wide" type="submit">Add PDF to Library</button>
       </form>
-      <hr><h2>University Results &amp; Exam Notifications Link</h2><p class="muted">Add or update the official BNU WhatsApp Channel link for students.</p>
+      <hr><h2>University Results &amp; Exam Notifications Link</h2><p class="muted">Manage the official Bengaluru North University WhatsApp Channel link for students.</p>
       <form id="whatsappSettingsForm" class="material-form">
-        <label class="wide">Official WhatsApp Channel URL<input id="whatsappChannelUrlInput" type="url" placeholder="https://whatsapp.com/channel/..." required></label>
+        <label class="wide">Official WhatsApp Channel URL<input id="whatsappChannelUrlInput" type="url" value="https://whatsapp.com/channel/0029Vb6YUcMId7nE9YgS7v2z" placeholder="https://whatsapp.com/channel/..." required></label>
         <button class="primary wide" type="submit">Save WhatsApp Channel Link</button>
       </form>
       <h3>Existing Study Materials</h3><div id="adminMaterials" class="list"></div>
