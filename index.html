@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#083e75">
 <meta name="description" content="Niru Study Notes student learning portal">
 <link rel="icon" type="image/png" href="assets/niru-study-notes-logo.png">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 <title>Niru Study Notes</title>
 </head>
 <body class="auth-mode">
@@ -105,9 +105,9 @@
     </div>
   </section>
 
-  <!-- STUDENT VIEW (Single-screen mobile layout) -->
+  <!-- STUDENT VIEW (Single-screen mobile layout without large music card) -->
   <section id="studentView" class="hidden">
-    <!-- 2. Your Account -->
+    <!-- 1. Your Account -->
     <section class="student-welcome-image account-background" aria-label="Student account over nature background">
       <div class="account-overlay">
         <div class="account-avatar" aria-hidden="true">
@@ -142,38 +142,17 @@
       </div>
     </section>
 
-    <!-- 3. Music Player -->
-    <section class="music-card card">
-      <div class="music-cover-wrap"><img id="mainMusicCover" src="assets/built-for-more-cover.jpeg" alt="Built for More music cover" class="music-cover"></div>
-      <div class="music-info">
-        <h2 id="mainMusicTitle">A peaceful place to study</h2>
-        <p id="mainMusicSubtitle">Enjoy your selected music while you learn.</p>
-        <div class="music-controls-wrap">
-          <div class="music-controls">
-            <button id="musicPlay" class="soft-button" type="button">▶ Play music</button>
-            <button id="musicStop" class="soft-button" type="button">■ Stop</button>
-          </div>
-          <div class="music-waveform" aria-hidden="true">
-            <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-          </div>
-        </div>
-        <span id="musicStatus" class="muted small">Ready to play</span>
-        <audio id="studyAudio" preload="metadata" src="assets/login-song.mpeg"></audio>
-      </div>
-    </section>
-
-    <!-- 4. Your Learning Journey -->
+    <!-- 2. Expanded Your Learning Journey Banner -->
     <section class="hero student-dashboard-hero">
       <div class="hero-shade"></div>
       <div class="hero-copy">
         <span class="eyebrow">YOUR LEARNING JOURNEY</span>
         <h2>Welcome to Niru Study Notes</h2>
         <p>Learn with confidence. Grow with knowledge. Build your future.</p>
-        <p class="hero-sub">Study resources for B.Sc. PCM students.</p>
       </div>
     </section>
 
-    <!-- 5. Study Library -->
+    <!-- 3. Study Library -->
     <section class="card library-card">
       <span class="eyebrow blue-text">YOUR STUDY SPACE</span>
       <div class="section-icon-heading">
@@ -188,7 +167,7 @@
       <div id="studentMaterials" class="material-grid"></div>
     </section>
 
-    <!-- 6. Password Settings -->
+    <!-- 4. Password Settings -->
     <section class="card password-card">
       <div class="section-icon-heading">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#14233c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -233,12 +212,12 @@
     </section>
   </section>
 
-  <!-- DEDICATED MUSIC SECTION (Opened from Hamburger Menu -> Music Section) -->
+  <!-- DEDICATED 30-SONG MUSIC SECTION (Opened from Menu -> Music Section) -->
   <section id="musicCollectionView" class="hidden">
     <div class="card music-collection-card">
       <div class="section-head">
         <div>
-          <span class="eyebrow blue-text">STUDY SOUNDTRACK</span>
+          <span class="eyebrow blue-text">30-TRACK STUDY SOUNDTRACK</span>
           <h2>Music Section</h2>
         </div>
         <button id="closeMusicSectionBtn" class="soft-button" type="button">← Back to Home</button>
@@ -248,7 +227,7 @@
         <img id="collectionCover" src="assets/built-for-more-cover.jpeg" alt="Current song cover" class="collection-active-cover">
         <div class="now-playing-meta">
           <small class="eyebrow blue-text">NOW PLAYING</small>
-          <strong id="collectionCurrentTitle">Built for More</strong>
+          <strong id="collectionCurrentTitle">1. Built for More (Theme)</strong>
           <span id="collectionPlaybackState" class="muted small">Ready to play</span>
         </div>
         <button id="collectionStopBtn" class="soft-button" type="button">■ Stop</button>
@@ -258,7 +237,7 @@
     </div>
   </section>
 
-  <!-- RESULTS & EXAM NOTIFICATIONS SECTION (Opened from Hamburger Menu -> Results & Exam Notifications) -->
+  <!-- RESULTS & EXAM NOTIFICATIONS SECTION (Opened from Menu -> Results & Exam Notifications) -->
   <section id="resultsPageView" class="hidden">
     <div class="card results-card">
       <div class="section-head">
@@ -354,6 +333,22 @@
 
   <footer>© 2026 Niru Study Notes. Learn something new every day.</footer>
 </main>
+
+<!-- Floating Bottom-Right Rectangular Music Player -->
+<aside id="floatingMusicPlayer" class="floating-music-player hidden" aria-label="Floating Music Player">
+  <button id="fmpCloseBtn" class="fmp-close-btn" type="button" aria-label="Close music player">✕</button>
+  <div class="fmp-song-row">
+    <span class="fmp-disc" aria-hidden="true">🎵</span>
+    <strong id="fmpSongTitle" class="fmp-song-title">1. Built for More (Theme)</strong>
+  </div>
+  <div class="fmp-controls">
+    <button id="fmpPlayPauseBtn" class="fmp-btn fmp-btn-primary" type="button">Ⅱ Pause</button>
+    <button id="fmpNextBtn" class="fmp-btn" type="button">⏭ Next</button>
+    <button id="fmpStopBtn" class="fmp-btn" type="button">■ Stop</button>
+  </div>
+</aside>
+
+<audio id="studyAudio" preload="metadata" src="assets/login-song.mpeg"></audio>
 <script type="module" src="app.js"></script>
 </body>
 </html>
