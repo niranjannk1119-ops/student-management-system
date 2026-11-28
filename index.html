@@ -30,7 +30,7 @@
     </div>
   </div>
 
-  <!-- Right side: Separate Notifications and Messages icons -->
+  <!-- Right side: ONLY Notifications and Messages icons -->
   <div class="topbar-right">
     <button id="headerNotifBtn" class="topbar-icon-btn" type="button" aria-label="Admin Notifications">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -49,7 +49,7 @@
   </div>
 </header>
 
-<!-- Hamburger Menu (☰) Dropdown with exact 4 options -->
+<!-- Hamburger Menu (☰) Dropdown with 4 options -->
 <div id="headerMenuBackdrop" class="header-menu-backdrop hidden"></div>
 <nav id="headerMenuDropdown" class="header-menu-dropdown hidden" aria-label="Dashboard Menu">
   <button type="button" id="menuHomeOption" class="header-menu-item">
@@ -217,7 +217,7 @@
     <div class="card music-collection-card">
       <div class="section-head">
         <div>
-          <span class="eyebrow blue-text">30-TRACK STUDY SOUNDTRACK</span>
+          <span class="eyebrow blue-text">STUDY SOUNDTRACK (30 SONGS)</span>
           <h2>Music Section</h2>
         </div>
         <button id="closeMusicSectionBtn" class="soft-button" type="button">← Back to Home</button>
@@ -237,7 +237,7 @@
     </div>
   </section>
 
-  <!-- RESULTS & EXAM NOTIFICATIONS SECTION (Opened from Menu -> Results & Exam Notifications) -->
+  <!-- RESULTS & EXAM NOTIFICATIONS SECTION -->
   <section id="resultsPageView" class="hidden">
     <div class="card results-card">
       <div class="section-head">
@@ -256,7 +256,7 @@
     </div>
   </section>
 
-  <!-- STUDENT NOTIFICATIONS VIEW (Opened from Header Notification Bell Icon - View Only) -->
+  <!-- STUDENT NOTIFICATIONS VIEW (Read-only Admin Notifications) -->
   <section id="notificationsView" class="hidden">
     <div class="card notifications-card">
       <div class="section-head">
@@ -334,17 +334,19 @@
   <footer>© 2026 Niru Study Notes. Learn something new every day.</footer>
 </main>
 
-<!-- Floating Bottom-Right Rectangular Music Player -->
+<!-- Floating Rectangular Music Player (Bottom-Right Corner) -->
 <aside id="floatingMusicPlayer" class="floating-music-player hidden" aria-label="Floating Music Player">
-  <button id="fmpCloseBtn" class="fmp-close-btn" type="button" aria-label="Close music player">✕</button>
-  <div class="fmp-song-row">
-    <span class="fmp-disc" aria-hidden="true">🎵</span>
-    <strong id="fmpSongTitle" class="fmp-song-title">1. Built for More (Theme)</strong>
+  <div class="fmp-top-row">
+    <div class="fmp-title-wrap">
+      <span class="fmp-badge">🎵</span>
+      <strong id="fmpSongTitle">1. Built for More (Theme)</strong>
+    </div>
+    <button type="button" id="fmpCloseBtn" class="fmp-close-btn" aria-label="Close music player">×</button>
   </div>
   <div class="fmp-controls">
-    <button id="fmpPlayPauseBtn" class="fmp-btn fmp-btn-primary" type="button">Ⅱ Pause</button>
-    <button id="fmpNextBtn" class="fmp-btn" type="button">⏭ Next</button>
-    <button id="fmpStopBtn" class="fmp-btn" type="button">■ Stop</button>
+    <button type="button" id="fmpPlayPauseBtn" class="fmp-btn fmp-btn-primary">Ⅱ Pause</button>
+    <button type="button" id="fmpNextBtn" class="fmp-btn">⏭ Next</button>
+    <button type="button" id="fmpStopBtn" class="fmp-btn">■ Stop</button>
   </div>
 </aside>
 
