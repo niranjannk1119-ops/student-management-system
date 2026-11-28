@@ -35,6 +35,37 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
+    // Admin Notifications & Announcements (Students can view & mark readBy; only Admin can create/delete)
+    match /announcements/{id} {
+      allow read: if isAdmin() || approvedStudent();
+      allow create: if isAdmin() &&
+        request.resource.data.keys().hasOnly([
+          "title","message","senderName","senderUid","readBy","createdAt"
+        ]) &&
+        request.resource.data.senderName == "Admin" &&
+        request.resource.data.senderUid == request.auth.uid &&
+        request.resource.data.title is string &&
+        request.resource.data.title.size() > 0 &&
+        request.resource.data.title.size() <= 140 &&
+        request.resource.data.message is string &&
+        request.resource.data.message.size() > 0 &&
+        request.resource.data.message.size() <= 1000 &&
+        request.resource.data.readBy is list;
+      allow update: if isAdmin() ||
+        (approvedStudent() &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(["readBy"]) &&
+         request.resource.data.get("readBy", []) is list &&
+         request.resource.data.get("readBy", []).hasAll(resource.data.get("readBy", [])) &&
+         request.resource.data.get("readBy", []).hasAll([request.auth.uid]));
+      allow delete: if isAdmin();
+    }
+
+    // Portal Settings (Official BNU WhatsApp Channel URL - students read-only, Admin write)
+    match /settings/{docId} {
+      allow read: if isAdmin() || approvedStudent();
+      allow create, update, delete: if isAdmin();
+    }
+
     match /presence/{uid} {
       allow create, update: if signedIn() && request.auth.uid == uid &&
         request.resource.data.uid == uid &&
@@ -97,7 +128,6 @@ service cloud.firestore {
              request.resource.data.senderRole == "admin")
           );
 
-        // Preserve the existing read-receipt permissions.
         allow update: if
           (isAdmin() &&
            resource.data.senderRole == "student" &&
@@ -110,7 +140,6 @@ service cloud.firestore {
            request.resource.data.diff(resource.data).affectedKeys().hasOnly(["readByStudent"]) &&
            request.resource.data.readByStudent == true)
           ||
-          // A message sender may edit their own message; admin may edit any message.
           ((isAdmin() ||
             (approvedStudent() && request.auth.uid == studentUid &&
              resource.data.senderUid == request.auth.uid)) &&
@@ -120,7 +149,6 @@ service cloud.firestore {
            request.resource.data.text.size() <= 2000 &&
            request.resource.data.editedAt == request.time)
           ||
-          // Delete for me: only add the current user's UID to hiddenFor.
           ((isAdmin() || (approvedStudent() && request.auth.uid == studentUid)) &&
            request.resource.data.diff(resource.data).affectedKeys().hasOnly(["hiddenFor","studentDeletedForMe"]) &&
            request.resource.data.get("hiddenFor", []) is list &&
@@ -135,7 +163,6 @@ service cloud.firestore {
               request.resource.data.studentDeletedForMe == true)
            ));
 
-        // Only admin can permanently delete a message for everyone.
         allow delete: if isAdmin();
       }
     }
