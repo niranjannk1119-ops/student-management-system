@@ -1,12 +1,12 @@
-import { initializeApp } from "[https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js](https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js)";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
 import {
   getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
   sendPasswordResetEmail, signOut, onAuthStateChanged, updatePassword
-} from "[https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js](https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js)";
+} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
 import {
   getFirestore, doc, setDoc, getDoc, collection, query, getDocs,
   addDoc, serverTimestamp, orderBy, limit, deleteDoc, where, onSnapshot, updateDoc, arrayUnion
-} from "[https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js](https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js)";
+} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyC0v2RWJvF03HHnK2Upv134Ik8eScYE1AU",
@@ -18,7 +18,7 @@ const firebaseConfig = {
   measurementId: "G-5KCS77Y8QC"
 };
 const ADMIN_UID = "Kbh5nTxWNgf2ObLIXfGhJ5O4YfG3";
-const DEFAULT_BNU_WHATSAPP_URL = "[https://whatsapp.com/channel/0029Vb6YUcMId7nE9YgS7v2z](https://whatsapp.com/channel/0029Vb6YUcMId7nE9YgS7v2z)";
+const DEFAULT_BNU_WHATSAPP_URL = "https://whatsapp.com/channel/0029Vb6YUcMId7nE9YgS7v2z";
 const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
 const $ = id => document.getElementById(id);
 let profile = null, selectedStudentStatus = "pending", studentSemester = "All", adminSemester = "All";
