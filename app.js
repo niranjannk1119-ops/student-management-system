@@ -18,12 +18,12 @@ const firebaseConfig = {
   measurementId: "G-5KCS77Y8QC"
 };
 const ADMIN_UID = "Kbh5nTxWNgf2ObLIXfGhJ5O4YfG3";
+const DEFAULT_BNU_WHATSAPP_URL = "https://whatsapp.com/channel/0029Vb6YUcMId7nE9YgS7v2z";
 const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
 const $ = id => document.getElementById(id);
 let profile = null, selectedStudentStatus = "pending", studentSemester = "All", adminSemester = "All";
 let presenceTimer = null, presenceRefreshTimer = null, cachedStudents = [];
 const ONLINE_WINDOW_MS = 90 * 1000;
-const IS_RESULTS_PAGE = new URLSearchParams(window.location.search).get("view") === "results";
 
 // 10-track playlist for the dedicated Music Section
 const STUDY_PLAYLIST = [
@@ -52,7 +52,7 @@ function showForm(which){
   $("notice").className="notice";
 }
 function showView(which){
-  ["authView","studentView","adminView","musicCollectionView","resultsPageView"].forEach(id=>$(id)?.classList.toggle("hidden",id!==which));
+  ["authView","studentView","adminView","musicCollectionView","resultsPageView","notificationsView"].forEach(id=>$(id)?.classList.toggle("hidden",id!==which));
   document.body.classList.toggle("auth-mode",which==="authView");
   closeHeaderMenu();
 }
@@ -67,6 +67,11 @@ function toggleHeaderMenu(){
   dropdown.classList.toggle("hidden",!isHidden);
   backdrop.classList.toggle("hidden",!isHidden);
 }
+function goHome(){
+  if(!auth.currentUser){ showView("authView"); showForm("loginForm"); return; }
+  if(isAdmin(auth.currentUser)) showView("adminView");
+  else showView("studentView");
+}
 function validPhone(p){return /^[6-9]\d{9}$/.test(p);}
 function err(e){
  const m={"auth/email-already-in-use":"This email is already registered.","auth/invalid-credential":"Incorrect email or password.","auth/weak-password":"Use at least 8 characters for your password.","auth/too-many-requests":"Too many attempts. Please wait and try again.","auth/network-request-failed":"Network error. Check your internet connection.","permission-denied":"Firestore denied the action. Check that the supplied rules are published."};
@@ -75,11 +80,12 @@ function err(e){
 async function getProfile(uid){const s=await getDoc(doc(db,"users",uid));return s.exists()?{uid,...s.data()}:null;}
 function isAdmin(u){return !!u && u.uid === ADMIN_UID;}
 
-// Load & Save Official WhatsApp Channel URL in Firestore (settings/notifications)
+// Load & Save Official Bengaluru North University WhatsApp Channel URL in Firestore
 async function loadWhatsappChannelSetting(){
   try{
     const snap=await getDoc(doc(db,"settings","notifications"));
-    const url=snap.exists()?(snap.data().whatsappChannelUrl||"").trim():"";
+    const dbUrl=snap.exists()?(snap.data().whatsappChannelUrl||"").trim():"";
+    const url=dbUrl||DEFAULT_BNU_WHATSAPP_URL;
     if($("whatsappChannelUrlInput")) $("whatsappChannelUrlInput").value=url;
     const joinBtn=$("joinWhatsappBtn"), unavail=$("whatsappUnavailableMsg");
     if(joinBtn && unavail){
@@ -96,7 +102,8 @@ async function loadWhatsappChannelSetting(){
     return url;
   }catch(ex){
     console.warn("Could not load WhatsApp channel setting:",ex);
-    return "";
+    if($("joinWhatsappBtn")) $("joinWhatsappBtn").href=DEFAULT_BNU_WHATSAPP_URL;
+    return DEFAULT_BNU_WHATSAPP_URL;
   }
 }
 
@@ -115,18 +122,149 @@ $("whatsappSettingsForm")?.addEventListener("submit",async e=>{
   }catch(ex){notice(err(ex),true);}
 });
 
-// Header Menu & Right-Side Icons (Notifications + Messages)
+// ---------------- Admin Notifications & Announcements System ----------------
+let unsubAnnouncements = null;
+let latestAnnouncements = [];
+
+function updateNotifBadge(count){
+  const badge=$("headerNotifBadge");
+  if(!badge) return;
+  const n=Math.max(0,Number(count)||0);
+  if(n>0){
+    badge.textContent=n>99?"99+":String(n);
+    badge.classList.remove("hidden");
+  }else{
+    badge.textContent="";
+    badge.classList.add("hidden");
+  }
+}
+
+function renderNotificationsViews(){
+  const uid=auth.currentUser?.uid;
+  const studentList=$("studentNotificationsList");
+  if(studentList){
+    studentList.innerHTML=latestAnnouncements.length?latestAnnouncements.map(item=>{
+      const dt=item.createdAt?.toDate?.().toLocaleString?.()||"Just now";
+      return `<article class="notif-feed-card">
+        <div class="notif-feed-head">
+          <span class="notif-sender-badge">🛡️ Admin</span>
+          <span class="notif-feed-time">${safe(dt)}</span>
+        </div>
+        <h3>${safe(item.title||"Announcement")}</h3>
+        <p>${safe(item.message||"")}</p>
+      </article>`;
+    }).join(""):'<div class="list-item">No notifications from Admin yet.</div>';
+  }
+
+  const adminList=$("adminNotificationsList");
+  if(adminList && isAdmin(auth.currentUser)){
+    adminList.innerHTML=latestAnnouncements.length?latestAnnouncements.map(item=>{
+      const dt=item.createdAt?.toDate?.().toLocaleString?.()||"Just now";
+      return `<div class="list-item">
+        <div>
+          <strong>${safe(item.title||"Announcement")}</strong>
+          <p>Sent by: <strong>Admin</strong> · ${safe(dt)}</p>
+          <p>${safe(item.message||"")}</p>
+        </div>
+        <div class="actions">
+          <button type="button" class="danger" data-delete-notif="${safe(item.id)}">Delete</button>
+        </div>
+      </div>`;
+    }).join(""):'<div class="list-item">No notifications sent yet.</div>';
+  }
+
+  if(uid && !isAdmin(auth.currentUser)){
+    const unread=latestAnnouncements.filter(item=>!Array.isArray(item.readBy)||!item.readBy.includes(uid)).length;
+    updateNotifBadge(unread);
+  }else{
+    updateNotifBadge(0);
+  }
+}
+
+function markAllNotificationsReadForStudent(){
+  const uid=auth.currentUser?.uid;
+  if(!uid || isAdmin(auth.currentUser)) return;
+  latestAnnouncements.forEach(item=>{
+    if(!Array.isArray(item.readBy)||!item.readBy.includes(uid)){
+      updateDoc(doc(db,"announcements",item.id),{readBy:arrayUnion(uid)}).catch(console.warn);
+    }
+  });
+}
+
+function startNotificationsListener(){
+  if(unsubAnnouncements){unsubAnnouncements();unsubAnnouncements=null;}
+  if(!auth.currentUser){
+    latestAnnouncements=[];
+    updateNotifBadge(0);
+    return;
+  }
+  const q=query(collection(db,"announcements"),orderBy("createdAt","desc"),limit(50));
+  unsubAnnouncements=onSnapshot(q,snap=>{
+    latestAnnouncements=snap.docs.map(d=>({id:d.id,...d.data()}));
+    renderNotificationsViews();
+    if(!$("notificationsView")?.classList.contains("hidden")){
+      markAllNotificationsReadForStudent();
+    }
+  },ex=>console.warn("Notifications listener error:",ex));
+}
+
+$("sendNotificationForm")?.addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!isAdmin(auth.currentUser)) return;
+  const title=$("notifTitleInput").value.trim();
+  const message=$("notifMessageInput").value.trim();
+  if(!title||!message) return notice("Enter both title and message.",true);
+  try{
+    await addDoc(collection(db,"announcements"),{
+      title,
+      message,
+      senderName:"Admin",
+      senderUid:auth.currentUser.uid,
+      readBy:[],
+      createdAt:serverTimestamp()
+    });
+    e.target.reset();
+    notice("Notification sent to all students as Admin.");
+  }catch(ex){notice(err(ex),true);}
+});
+
+$("adminNotificationsList")?.addEventListener("click",async e=>{
+  const btn=e.target.closest("[data-delete-notif]");
+  if(!btn||!isAdmin(auth.currentUser)) return;
+  if(!confirm("Delete this notification?")) return;
+  try{
+    await deleteDoc(doc(db,"announcements",btn.dataset.deleteNotif));
+    notice("Notification deleted.");
+  }catch(ex){notice(err(ex),true);}
+});
+
+// ---------------- Hamburger Menu (☰) 4 Options & Topbar Icons ----------------
 $("headerMenuBtn")?.addEventListener("click",toggleHeaderMenu);
 $("headerMenuBackdrop")?.addEventListener("click",closeHeaderMenu);
+
+// 1. Home Page
+$("menuHomeOption")?.addEventListener("click",()=>{
+  closeHeaderMenu();
+  goHome();
+});
+
+// 2. Music Section
 $("menuMusicOption")?.addEventListener("click",()=>{
   closeHeaderMenu();
   renderMusicCollection();
   showView("musicCollectionView");
 });
-$("closeMusicSectionBtn")?.addEventListener("click",()=>{
-  if(isAdmin(auth.currentUser)) showView("adminView");
-  else showView("studentView");
+$("closeMusicSectionBtn")?.addEventListener("click",goHome);
+
+// 3. Results & Exam Notifications
+$("menuResultsOption")?.addEventListener("click",async()=>{
+  closeHeaderMenu();
+  showView("resultsPageView");
+  await loadWhatsappChannelSetting();
 });
+$("closeResultsSectionBtn")?.addEventListener("click",goHome);
+
+// 4. Sign Out
 $("menuSignOutOption")?.addEventListener("click",async()=>{
   closeHeaderMenu();
   await signOut(auth);
@@ -134,17 +272,24 @@ $("menuSignOutOption")?.addEventListener("click",async()=>{
   showView("authView");
   showForm("loginForm");
 });
+
+// Notification Bell Icon (Separate from Hamburger Menu)
 $("headerNotifBtn")?.addEventListener("click",()=>{
   closeHeaderMenu();
-  window.open("?view=results","_blank","noopener");
+  renderNotificationsViews();
+  showView("notificationsView");
+  markAllNotificationsReadForStudent();
 });
+$("closeNotificationsBtn")?.addEventListener("click",goHome);
+
+// Message Icon
 $("headerMsgBtn")?.addEventListener("click",()=>{
   closeHeaderMenu();
   ensureChatUI();
   toggleChat(true);
 });
 
-// Music Collection & Player Controls
+// ---------------- Music Collection & Player Controls ----------------
 function syncMusicUI(){
   const song=STUDY_PLAYLIST[currentSongIndex]||STUDY_PLAYLIST[0];
   const audio=$("studyAudio");
@@ -242,7 +387,7 @@ async function renderStudent(profileData){
  });
  if(!approved){$("studentMaterials").innerHTML='<div class="list-item">Your account is awaiting approval.</div>';return;}
  try{
-   const materials=await readMaterials();
+   const [materials]=await Promise.all([readMaterials(),loadWhatsappChannelSetting()]);
    window.__studentMaterials=materials;
    renderMaterialCards("studentMaterials",materials,studentSemester);
  }catch(ex){$("studentMaterials").innerHTML=`<div class="list-item">${safe(err(ex))}</div>`;}
@@ -270,6 +415,7 @@ async function renderAdmin(){
  const draw=()=>{semesterButtons("adminSemesterTabs",adminSemester,v=>{adminSemester=v;draw();});renderMaterialCards("adminMaterialCards",materials,adminSemester,true);};
  draw();
  $("adminMaterials").innerHTML=materials.length?materials.map(m=>`<div class="list-item"><div><strong>${safe(m.title)}</strong><p>Semester ${safe(m.semester)}</p></div><div class="actions"><a href="${safe(m.url)}" target="_blank" rel="noopener">Open PDF</a><button class="danger" data-delete-material="${safe(m.id)}">Delete</button></div></div>`).join(""):'<div class="list-item">No materials added yet.</div>';
+ renderNotificationsViews();
  showView("adminView");
 }
 async function recordLogin(user){
@@ -846,7 +992,6 @@ function setupChatForUser(user){
  ensureChatUI();
  stopChatListeners();
  updateFloatingUnreadBadge(0);
- // Students open messages from the top header message icon; admin keeps launcher
  $("chatLauncher").classList.toggle("hidden",!user || !isAdmin(user));
  if(!user){toggleChat(false);return;}
  if(isAdmin(user)){
@@ -867,11 +1012,45 @@ document.addEventListener("visibilitychange",()=>{
 });
 
 onAuthStateChanged(auth,async user=>{
- if(IS_RESULTS_PAGE){
-   showView("resultsPageView");
-   await loadWhatsappChannelSetting();
+ if(!user){
+   if(unsubAnnouncements){unsubAnnouncements();unsubAnnouncements=null;}
+   latestAnnouncements=[];
+   updateNotifBadge(0);
+   setupChatForUser(null);
+   stopPresence();
+   if(presenceRefreshTimer){clearInterval(presenceRefreshTimer);presenceRefreshTimer=null;}
+   showView("authView");
+   showForm("loginForm");
    return;
  }
- if(!user){setupChatForUser(null);stopPresence();if(presenceRefreshTimer){clearInterval(presenceRefreshTimer);presenceRefreshTimer=null;}showView("authView");showForm("loginForm");return;}
- try{if(isAdmin(user)){setupChatForUser(user);stopPresence();await renderAdmin();if(presenceRefreshTimer)clearInterval(presenceRefreshTimer);presenceRefreshTimer=setInterval(()=>renderAdmin().catch(console.warn),60000);return;}if(presenceRefreshTimer){clearInterval(presenceRefreshTimer);presenceRefreshTimer=null;}const p=await getProfile(user.uid);if(!p||p.role!=="student"||p.status!=="approved"){setupChatForUser(null);await signOut(auth);showView("authView");showForm("loginForm");notice(p?.status==="pending"?"Your registration is awaiting administrator approval.":"Account profile not found. Contact the administrator.",true);return;}setupChatForUser(user);startPresence(user,p);await renderStudent(p);}catch(ex){setupChatForUser(null);await signOut(auth);showView("authView");showForm("loginForm");notice(err(ex),true);}
+ try{
+   startNotificationsListener();
+   if(isAdmin(user)){
+     setupChatForUser(user);
+     stopPresence();
+     await renderAdmin();
+     if(presenceRefreshTimer)clearInterval(presenceRefreshTimer);
+     presenceRefreshTimer=setInterval(()=>renderAdmin().catch(console.warn),60000);
+     return;
+   }
+   if(presenceRefreshTimer){clearInterval(presenceRefreshTimer);presenceRefreshTimer=null;}
+   const p=await getProfile(user.uid);
+   if(!p||p.role!=="student"||p.status!=="approved"){
+     setupChatForUser(null);
+     await signOut(auth);
+     showView("authView");
+     showForm("loginForm");
+     notice(p?.status==="pending"?"Your registration is awaiting administrator approval.":"Account profile not found. Contact the administrator.",true);
+     return;
+   }
+   setupChatForUser(user);
+   startPresence(user,p);
+   await renderStudent(p);
+ }catch(ex){
+   setupChatForUser(null);
+   await signOut(auth);
+   showView("authView");
+   showForm("loginForm");
+   notice(err(ex),true);
+ }
 });
