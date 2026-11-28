@@ -23,6 +23,22 @@ const $ = id => document.getElementById(id);
 let profile = null, selectedStudentStatus = "pending", studentSemester = "All", adminSemester = "All";
 let presenceTimer = null, presenceRefreshTimer = null, cachedStudents = [];
 const ONLINE_WINDOW_MS = 90 * 1000;
+const IS_RESULTS_PAGE = new URLSearchParams(window.location.search).get("view") === "results";
+
+// 10-track playlist for the dedicated Music Section
+const STUDY_PLAYLIST = [
+  { id: 1, title: "Built for More (Theme)", artist: "Niru Study Notes", cover: "assets/built-for-more-cover.jpeg", src: "assets/login-song.mpeg" },
+  { id: 2, title: "Morning Sunrise Focus", artist: "Calm Instrumental", cover: "assets/nature-sunrise-background.png", src: "assets/song-2.mp3" },
+  { id: 3, title: "Deep Concentration Flow", artist: "Study Ambience", cover: "assets/student-dashboard-background.png", src: "assets/song-3.mp3" },
+  { id: 4, title: "B.Sc. PCM Revision Beats", artist: "Lo-Fi Study", cover: "assets/built-for-more-cover.jpeg", src: "assets/song-4.mp3" },
+  { id: 5, title: "Peaceful Valley Rain", artist: "Nature Soundscape", cover: "assets/nature-sunrise-background.png", src: "assets/song-5.mp3" },
+  { id: 6, title: "Calm Piano Reflections", artist: "Soft Piano", cover: "assets/student-dashboard-background.png", src: "assets/song-6.mp3" },
+  { id: 7, title: "Evening Exam Prep", artist: "Ambient Chill", cover: "assets/built-for-more-cover.jpeg", src: "assets/song-7.mp3" },
+  { id: 8, title: "Quiet Mind Meditation", artist: "Zen Waves", cover: "assets/nature-sunrise-background.png", src: "assets/song-8.mp3" },
+  { id: 9, title: "Late Night Problem Solving", artist: "Focus Beats", cover: "assets/student-dashboard-background.png", src: "assets/song-9.mp3" },
+  { id: 10, title: "Confidence & Growth", artist: "Niru Study Notes", cover: "assets/built-for-more-cover.jpeg", src: "assets/song-10.mp3" }
+];
+let currentSongIndex = 0;
 
 function notice(message, error=false) {
   const n=$("notice"); n.textContent=message; n.className="notice show"+(error?" error":"");
@@ -35,7 +51,22 @@ function showForm(which){
   $("authDescription").textContent=which==="loginForm"?"Sign in using your registered email address and password.":"";
   $("notice").className="notice";
 }
-function showView(which){["authView","studentView","adminView"].forEach(id=>$(id).classList.toggle("hidden",id!==which));document.body.classList.toggle("auth-mode",which==="authView");}
+function showView(which){
+  ["authView","studentView","adminView","musicCollectionView","resultsPageView"].forEach(id=>$(id)?.classList.toggle("hidden",id!==which));
+  document.body.classList.toggle("auth-mode",which==="authView");
+  closeHeaderMenu();
+}
+function closeHeaderMenu(){
+  $("headerMenuDropdown")?.classList.add("hidden");
+  $("headerMenuBackdrop")?.classList.add("hidden");
+}
+function toggleHeaderMenu(){
+  const dropdown=$("headerMenuDropdown"), backdrop=$("headerMenuBackdrop");
+  if(!dropdown||!backdrop) return;
+  const isHidden=dropdown.classList.contains("hidden");
+  dropdown.classList.toggle("hidden",!isHidden);
+  backdrop.classList.toggle("hidden",!isHidden);
+}
 function validPhone(p){return /^[6-9]\d{9}$/.test(p);}
 function err(e){
  const m={"auth/email-already-in-use":"This email is already registered.","auth/invalid-credential":"Incorrect email or password.","auth/weak-password":"Use at least 8 characters for your password.","auth/too-many-requests":"Too many attempts. Please wait and try again.","auth/network-request-failed":"Network error. Check your internet connection.","permission-denied":"Firestore denied the action. Check that the supplied rules are published."};
@@ -43,6 +74,147 @@ function err(e){
 }
 async function getProfile(uid){const s=await getDoc(doc(db,"users",uid));return s.exists()?{uid,...s.data()}:null;}
 function isAdmin(u){return !!u && u.uid === ADMIN_UID;}
+
+// Load & Save Official WhatsApp Channel URL in Firestore (settings/notifications)
+async function loadWhatsappChannelSetting(){
+  try{
+    const snap=await getDoc(doc(db,"settings","notifications"));
+    const url=snap.exists()?(snap.data().whatsappChannelUrl||"").trim():"";
+    if($("whatsappChannelUrlInput")) $("whatsappChannelUrlInput").value=url;
+    const joinBtn=$("joinWhatsappBtn"), unavail=$("whatsappUnavailableMsg");
+    if(joinBtn && unavail){
+      if(url){
+        joinBtn.href=url;
+        joinBtn.classList.remove("hidden");
+        unavail.classList.add("hidden");
+      }else{
+        joinBtn.href="#";
+        joinBtn.classList.add("hidden");
+        unavail.classList.remove("hidden");
+      }
+    }
+    return url;
+  }catch(ex){
+    console.warn("Could not load WhatsApp channel setting:",ex);
+    return "";
+  }
+}
+
+$("whatsappSettingsForm")?.addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!isAdmin(auth.currentUser)) return;
+  const url=$("whatsappChannelUrlInput").value.trim();
+  if(!url) return notice("Please enter a valid WhatsApp Channel URL.",true);
+  try{
+    await setDoc(doc(db,"settings","notifications"),{
+      whatsappChannelUrl:url,
+      updatedAt:serverTimestamp(),
+      updatedBy:auth.currentUser.uid
+    },{merge:true});
+    notice("Official WhatsApp Channel link saved.");
+  }catch(ex){notice(err(ex),true);}
+});
+
+// Header Menu & Right-Side Icons (Notifications + Messages)
+$("headerMenuBtn")?.addEventListener("click",toggleHeaderMenu);
+$("headerMenuBackdrop")?.addEventListener("click",closeHeaderMenu);
+$("menuMusicOption")?.addEventListener("click",()=>{
+  closeHeaderMenu();
+  renderMusicCollection();
+  showView("musicCollectionView");
+});
+$("closeMusicSectionBtn")?.addEventListener("click",()=>{
+  if(isAdmin(auth.currentUser)) showView("adminView");
+  else showView("studentView");
+});
+$("menuSignOutOption")?.addEventListener("click",async()=>{
+  closeHeaderMenu();
+  await signOut(auth);
+  profile=null;
+  showView("authView");
+  showForm("loginForm");
+});
+$("headerNotifBtn")?.addEventListener("click",()=>{
+  closeHeaderMenu();
+  window.open("?view=results","_blank","noopener");
+});
+$("headerMsgBtn")?.addEventListener("click",()=>{
+  closeHeaderMenu();
+  ensureChatUI();
+  toggleChat(true);
+});
+
+// Music Collection & Player Controls
+function syncMusicUI(){
+  const song=STUDY_PLAYLIST[currentSongIndex]||STUDY_PLAYLIST[0];
+  const audio=$("studyAudio");
+  const isPlaying=audio && !audio.paused;
+  if($("mainMusicCover")) $("mainMusicCover").src=song.cover;
+  if($("mainMusicTitle")) $("mainMusicTitle").textContent=song.title;
+  if($("collectionCover")) $("collectionCover").src=song.cover;
+  if($("collectionCurrentTitle")) $("collectionCurrentTitle").textContent=song.title;
+  if($("collectionPlaybackState")) $("collectionPlaybackState").textContent=isPlaying?"Playing now":"Paused / Ready";
+  if($("musicStatus")) $("musicStatus").textContent=isPlaying?`Playing: ${song.title}`:"Ready to play";
+  if($("musicPlay")) $("musicPlay").textContent=isPlaying?"Ⅱ Pause music":"▶ Play music";
+  renderMusicCollection();
+}
+
+async function playSongAtIndex(index){
+  const audio=$("studyAudio");
+  if(!audio) return;
+  if(index===currentSongIndex && !audio.paused){
+    audio.pause();
+    syncMusicUI();
+    return;
+  }
+  if(index!==currentSongIndex){
+    currentSongIndex=index;
+    audio.src=STUDY_PLAYLIST[currentSongIndex].src;
+  }
+  try{
+    await audio.play();
+    syncMusicUI();
+  }catch(_){
+    notice("Audio file could not play. Ensure the song file exists in assets.",true);
+    syncMusicUI();
+  }
+}
+
+function renderMusicCollection(){
+  const container=$("songListContainer");
+  if(!container) return;
+  const audio=$("studyAudio");
+  const isPlaying=audio && !audio.paused;
+  container.innerHTML=STUDY_PLAYLIST.map((song,idx)=>{
+    const active=idx===currentSongIndex;
+    const btnLabel=active&&isPlaying?"Ⅱ Pause":"▶ Play";
+    return `<div class="song-row ${active?"active":""}">
+      <img src="${safe(song.cover)}" alt="${safe(song.title)}" class="song-row-cover">
+      <div class="song-row-info">
+        <strong>${idx+1}. ${safe(song.title)}</strong>
+        <small>${safe(song.artist)}${active&&isPlaying?" · Playing":""}</small>
+      </div>
+      <button type="button" class="soft-button" data-play-song="${idx}">${btnLabel}</button>
+    </div>`;
+  }).join("");
+}
+
+$("songListContainer")?.addEventListener("click",e=>{
+  const btn=e.target.closest("[data-play-song]");
+  if(!btn) return;
+  playSongAtIndex(Number(btn.dataset.playSong));
+});
+
+$("collectionStopBtn")?.addEventListener("click",()=>{
+  const a=$("studyAudio");
+  a.pause();
+  a.currentTime=0;
+  $("musicStatus").textContent="Stopped";
+  $("musicPlay").textContent="▶ Play music";
+  if($("collectionPlaybackState")) $("collectionPlaybackState").textContent="Stopped";
+  renderMusicCollection();
+});
+
 function semesterButtons(target, selected, callback){
  $(target).innerHTML=["All",1,2,3,4,5,6].map(v=>`<button class="tab ${String(v)===String(selected)?"active":""}" data-sem="${v}">${v==="All"?"All":"Semester "+v}</button>`).join("");
  $(target).querySelectorAll("button").forEach(b=>b.onclick=()=>callback(b.dataset.sem));
@@ -62,7 +234,6 @@ async function renderStudent(profileData){
  const approved=profileData.status==="approved";
  $("studentStatus").textContent=approved?"Approved":`Account ${profileData.status||"pending"}`;
  $("studentStatus").className="status "+(approved?"approved":"");
- // Show the dashboard immediately; load study materials after the first screen appears.
  showView("studentView");
  $("studentMaterials").innerHTML='<div class="list-item">Loading study materials…</div>';
  semesterButtons("studentSemesterTabs",studentSemester,v=>{
@@ -79,12 +250,11 @@ async function renderStudent(profileData){
 async function renderAdmin(){
  showView("adminView");
  $("adminEmail").textContent=auth.currentUser?.email||"";
- // Fetch the three independent dashboard datasets together so admin sign-in
- // does not wait for users, presence, and materials one after another.
  const [users,presenceSnap,materials]=await Promise.all([
    getDocs(query(collection(db,"users"),limit(500))),
    getDocs(query(collection(db,"presence"),limit(500))),
-   readMaterials()
+   readMaterials(),
+   loadWhatsappChannelSetting()
  ]);
  const students=users.docs.map(d=>({uid:d.id,...d.data()})).filter(u=>u.role==="student");
  cachedStudents=students;
@@ -162,9 +332,7 @@ $("loginForm").addEventListener("submit",async e=>{
  try{
   const email=$("loginEmail").value.trim().toLowerCase();
   const c=await signInWithEmailAndPassword(auth,email,$("loginPassword").value);
-  // Login history is saved in the background; it never blocks sign-in.
   recordLogin(c.user).catch(ex=>console.warn("Login history could not be saved:",ex));
-  // onAuthStateChanged performs the single profile/approval check and renders the view.
  }catch(ex){notice(err(ex),true);}
  finally{if(submitButton){submitButton.disabled=false;submitButton.textContent="Sign In";}}
 });
@@ -277,9 +445,9 @@ $("presenceOfflineCard").onclick=()=>showPresenceList("offline");
 $("presenceDetailList").addEventListener("click",e=>{const b=e.target.closest("[data-student-history]");if(b)showStudentHistory(b.dataset.studentHistory);});
 $("backToPresence").onclick=()=>{$("studentHistoryPanel").classList.add("hidden");$("presenceDetail").classList.remove("hidden");};
 $("backToPresenceDashboard").onclick=()=>{$("presenceDetail").classList.add("hidden");$("studentHistoryPanel").classList.add("hidden");};
-$("musicPlay").onclick=async()=>{const a=$("studyAudio");if(a.paused){try{await a.play();$("musicStatus").textContent="Playing";$("musicPlay").textContent="Ⅱ Pause music";}catch(e){notice("Audio could not play. Check the supplied audio file.",true);}}else{a.pause();$("musicStatus").textContent="Paused";$("musicPlay").textContent="▶ Play music";}};
-$("musicStop").onclick=()=>{$("studyAudio").pause();$("studyAudio").currentTime=0;$("musicStatus").textContent="Stopped";$("musicPlay").textContent="▶ Play music";};
-$("studyAudio").addEventListener("ended",()=>{$("musicStatus").textContent="Finished";$("musicPlay").textContent="▶ Play music";});
+$("musicPlay").onclick=async()=>{const a=$("studyAudio");if(a.paused){try{await a.play();syncMusicUI();}catch(e){notice("Audio could not play. Check the supplied audio file.",true);}}else{a.pause();syncMusicUI();}};
+$("musicStop").onclick=()=>{$("studyAudio").pause();$("studyAudio").currentTime=0;$("musicStatus").textContent="Stopped";$("musicPlay").textContent="▶ Play music";renderMusicCollection();};
+$("studyAudio").addEventListener("ended",()=>{$("musicStatus").textContent="Finished";$("musicPlay").textContent="▶ Play music";renderMusicCollection();});
 
 // ---------------- Ask the Admin: real-time student/admin messaging ----------------
 let chatUnsubMessages = null, chatUnsubConversations = null, activeChatUid = null;
@@ -288,16 +456,18 @@ let adminUnreadListeners = new Map(), adminUnreadCounts = new Map();
 let adminConversationRows = [], studentUnreadCount = 0;
 
 function updateFloatingUnreadBadge(count){
- const badge=$("chatUnreadBadge");
- if(!badge) return;
  const safeCount=Math.max(0,Number(count)||0);
- if(safeCount>0){
-  badge.textContent=safeCount>99?"99+":String(safeCount);
-  badge.classList.remove("hidden");
- }else{
-  badge.textContent="";
-  badge.classList.add("hidden");
- }
+ const text=safeCount>99?"99+":String(safeCount);
+ [$("chatUnreadBadge"),$("headerUnreadBadge")].forEach(badge=>{
+  if(!badge) return;
+  if(safeCount>0){
+   badge.textContent=text;
+   badge.classList.remove("hidden");
+  }else{
+   badge.textContent="";
+   badge.classList.add("hidden");
+  }
+ });
 }
 
 function recalculateAdminTotalUnread(){
@@ -367,7 +537,7 @@ function syncAdminUnreadWatchers(rows){
 function ensureChatUI(){
  if(document.getElementById("chatLauncher")) return;
  document.body.insertAdjacentHTML("beforeend", `
-  <button id="chatLauncher" class="chat-launcher" type="button" aria-label="Open messages">✉<span id="chatUnreadBadge" class="chat-unread-badge hidden"></span></button>
+  <button id="chatLauncher" class="chat-launcher hidden" type="button" aria-label="Open messages">✉<span id="chatUnreadBadge" class="chat-unread-badge hidden"></span></button>
   <section id="chatPanel" class="chat-panel hidden" aria-label="Messages">
    <header class="chat-header">
     <div class="chat-header-left">
@@ -530,7 +700,6 @@ function openStudentChat(){
   updateFloatingUnreadBadge(unread);
   if(!studentChatInThread) renderStudentEntryList();
   drawChatMessages(msgs,false);
-  // Only mark admin replies as read when the student actually opens and views the conversation.
   if(chatIsOpen && studentChatInThread){
    markAdminRepliesReadForStudent();
   }
@@ -580,12 +749,10 @@ function drawChatMessages(msgs,admin){
  box.innerHTML=visible.length?visible.map(m=>{
   const mine=admin?m.senderRole==="admin":m.senderRole==="student";
   const time=m.createdAt?.toDate?.().toLocaleString?.()||"";
-  // Preserve the existing read-receipt behaviour exactly.
   const ticks=admin?(m.senderRole==="admin"
     ?(m.readByStudent?"<span class='chat-ticks read'>✓✓</span>":"<span class='chat-ticks'>✓</span>")
     :(m.readByAdmin?"<span class='chat-ticks read'>✓✓</span>":"")):"";
   const blueDeleted=admin&&m.studentDeletedForMe;
-  // Show "Edited" only to the admin; students see only normal date/time.
   const edited=(admin&&m.editedAt)?" · Edited":"";
   return `<article class="chat-bubble ${mine?"mine":"theirs"} ${blueDeleted?"student-deleted-blue":""}" data-message-id="${safe(m.id)}" data-sender-uid="${safe(m.senderUid)}" data-message-text="${safe(m.text)}"><div>${safe(m.text)}</div><small>${safe(time)}${edited} ${ticks}</small></article>`;
  }).join(""):'<p class="chat-empty">No messages yet. Start the conversation below.</p>';
@@ -679,11 +846,11 @@ function setupChatForUser(user){
  ensureChatUI();
  stopChatListeners();
  updateFloatingUnreadBadge(0);
- $("chatLauncher").classList.toggle("hidden",!user);
+ // Students open messages from the top header message icon; admin keeps launcher
+ $("chatLauncher").classList.toggle("hidden",!user || !isAdmin(user));
  if(!user){toggleChat(false);return;}
  if(isAdmin(user)){
   showAdminStudentListView();
-  // Start real-time conversation & unread listeners immediately so badge updates even while chat panel is closed.
   loadAdminConversations();
  }else{
   openStudentChat();
@@ -700,6 +867,11 @@ document.addEventListener("visibilitychange",()=>{
 });
 
 onAuthStateChanged(auth,async user=>{
+ if(IS_RESULTS_PAGE){
+   showView("resultsPageView");
+   await loadWhatsappChannelSetting();
+   return;
+ }
  if(!user){setupChatForUser(null);stopPresence();if(presenceRefreshTimer){clearInterval(presenceRefreshTimer);presenceRefreshTimer=null;}showView("authView");showForm("loginForm");return;}
  try{if(isAdmin(user)){setupChatForUser(user);stopPresence();await renderAdmin();if(presenceRefreshTimer)clearInterval(presenceRefreshTimer);presenceRefreshTimer=setInterval(()=>renderAdmin().catch(console.warn),60000);return;}if(presenceRefreshTimer){clearInterval(presenceRefreshTimer);presenceRefreshTimer=null;}const p=await getProfile(user.uid);if(!p||p.role!=="student"||p.status!=="approved"){setupChatForUser(null);await signOut(auth);showView("authView");showForm("loginForm");notice(p?.status==="pending"?"Your registration is awaiting administrator approval.":"Account profile not found. Contact the administrator.",true);return;}setupChatForUser(user);startPresence(user,p);await renderStudent(p);}catch(ex){setupChatForUser(null);await signOut(auth);showView("authView");showForm("loginForm");notice(err(ex),true);}
 });
