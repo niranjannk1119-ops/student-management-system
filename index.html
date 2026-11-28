@@ -1,249 +1,78 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#083e75">
-<meta name="description" content="Niru Study Notes student learning portal">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#083e75"><meta name="description" content="Niru Study Notes student learning portal">
 <link rel="icon" type="image/png" href="assets/niru-study-notes-logo.png">
-<link rel="stylesheet" href="style.css?v=3">
-<title>Niru Study Notes</title>
+<link rel="stylesheet" href="style.css?v=3"><title>Niru Study Notes</title>
 
 <style>
-  :root {
-    --glass-bg: rgba(255, 255, 255, 0.72);
-    --glass-dark: rgba(15, 35, 65, 0.34);
-    --glass-border: rgba(255, 255, 255, 0.65);
-    --primary-blue: #0a58ca;
-    --primary-blue-hover: #084298;
-    --text-dark: #0f1f38;
-    --text-muted: #4a5d75;
-  }
-
-  * {
-    box-sizing: border-box;
-  }
-
+  /* Full-screen scenic nature background + glassmorphic theme */
   body {
     margin: 0;
     min-height: 100vh;
-    font-family: 'Segoe UI', Roboto, -apple-system, BlinkMacSystemFont, sans-serif;
-    color: var(--text-dark);
-    /* Scenic mountain sunrise fallback + nature backdrop */
     background:
-      linear-gradient(180deg, rgba(7, 29, 58, 0.45) 0%, rgba(12, 42, 74, 0.25) 45%, rgba(7, 29, 58, 0.55) 100%),
-      url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1600&q=80') center/cover fixed no-repeat;
+      linear-gradient(180deg, rgba(6, 26, 52, 0.48) 0%, rgba(10, 38, 70, 0.25) 45%, rgba(6, 26, 52, 0.58) 100%),
+      url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1600&q=80') center/cover fixed no-repeat !important;
   }
 
-  .hidden {
-    display: none !important;
-  }
-
-  /* Top Navigation Bar */
+  /* Header Bar */
   .topbar {
-    position: sticky;
-    top: 0;
-    z-index: 50;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 12px 18px;
-    background: linear-gradient(180deg, rgba(6, 25, 48, 0.78) 0%, rgba(6, 25, 48, 0.35) 100%);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    color: #fff;
+    background: linear-gradient(180deg, rgba(6, 24, 48, 0.85) 0%, rgba(6, 24, 48, 0.42) 100%) !important;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.16);
   }
 
-  .topbar-left {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .icon-btn {
-    background: transparent;
-    border: none;
-    color: #fff;
-    padding: 6px;
-    border-radius: 10px;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    position: relative;
-  }
-
-  .icon-btn:hover {
-    background: rgba(255, 255, 255, 0.14);
-  }
-
-  .notif-dot {
-    position: absolute;
-    top: 5px;
-    right: 6px;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #ff3b30;
-    border: 1.5px solid #082446;
-  }
-
-  .brand-logo {
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-    object-fit: contain;
-  }
-
-  .brand-copy h1 {
-    margin: 0;
-    font-size: 1.15rem;
-    font-weight: 700;
-    color: #fff;
-    line-height: 1.15;
-  }
-
-  .brand-copy p {
-    margin: 2px 0 0;
-    font-size: 0.75rem;
-    color: rgba(255, 255, 255, 0.85);
-    letter-spacing: 0.02em;
-  }
-
-  .topbar-actions {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  /* Slide-out Drawer Menu */
-  .drawer-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(5, 18, 36, 0.55);
-    z-index: 90;
-    backdrop-filter: blur(3px);
-  }
-
-  .nav-drawer {
-    position: fixed;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    width: 260px;
-    background: rgba(13, 34, 64, 0.94);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
-    color: #fff;
-    z-index: 100;
-    padding: 20px 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    border-right: 1px solid rgba(255, 255, 255, 0.18);
-  }
-
-  .nav-drawer h3 {
-    margin: 0 0 12px;
-    font-size: 1rem;
-    color: #93c5fd;
-    padding-bottom: 10px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-  }
-
-  .drawer-link {
-    background: transparent;
-    border: none;
-    color: #fff;
-    text-align: left;
-    padding: 11px 12px;
-    border-radius: 12px;
-    font-size: 0.95rem;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .drawer-link:hover {
-    background: rgba(255, 255, 255, 0.14);
-  }
-
-  /* Main Wrapper */
-  .wrap {
-    max-width: 760px;
-    margin: 0 auto;
-    padding: 14px 14px 32px;
-  }
-
-  .notice {
-    margin-bottom: 12px;
-    border-radius: 14px;
-  }
-
-  /* Glass Cards */
+  /* Glassmorphic Cards */
   .card {
-    background: var(--glass-bg);
+    background: rgba(255, 255, 255, 0.78) !important;
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
-    border: 1px solid var(--glass-border);
-    border-radius: 24px;
-    padding: 20px;
-    margin-bottom: 16px;
-    box-shadow: 0 12px 32px rgba(7, 25, 52, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.72) !important;
+    border-radius: 24px !important;
+    box-shadow: 0 12px 32px rgba(7, 25, 52, 0.18) !important;
   }
 
-  .eyebrow {
-    display: inline-block;
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    margin-bottom: 4px;
-  }
-
-  .blue-text {
-    color: #0a58ca;
-  }
-
-  .muted {
-    color: var(--text-muted);
-    font-size: 0.92rem;
-    margin-top: 4px;
-  }
-
-  /* 1. Compact Glass Account Card (Matches Screenshot) */
+  /* Compact Account Panel */
   .account-background {
     position: relative;
-    border-radius: 24px;
-    padding: 18px;
-    margin-bottom: 16px;
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.24) 0%, rgba(16, 48, 86, 0.36) 100%);
+    display: flex;
+    align-items: center;
+    min-height: 0;
+    height: auto;
+    padding: 16px;
+    box-sizing: border-box;
+    overflow: hidden;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.24) 0%, rgba(15, 46, 84, 0.38) 100%);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(255, 255, 255, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.62);
+    border-radius: 24px;
     box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
-    color: #fff;
   }
 
   .account-overlay {
+    position: relative;
+    z-index: 2;
+    width: 100%;
     display: flex;
     align-items: center;
     gap: 16px;
-    width: 100%;
+    color: #fff;
   }
 
   .account-avatar {
-    width: 68px;
-    height: 68px;
+    width: 66px;
+    height: 66px;
     border-radius: 50%;
-    background: rgba(219, 234, 254, 0.9);
+    background: rgba(219, 234, 254, 0.92);
+    color: #4b83c3;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    color: #4b83c3;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
   }
 
   .account-divider {
@@ -252,25 +81,25 @@
     background: rgba(255, 255, 255, 0.45);
   }
 
-  .account-details {
+  .account-main {
     flex: 1;
     min-width: 0;
+    display: grid;
+    gap: 5px;
   }
 
   .account-label {
-    color: rgba(255, 255, 255, 0.88);
-    font-size: 0.72rem;
+    color: rgba(255, 255, 255, 0.9);
+    font-size: 0.74rem;
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    margin-bottom: 2px;
   }
 
   .account-overlay h2 {
-    color: #fff;
-    margin: 0 0 4px;
-    font-size: 1.35rem;
-    font-weight: 700;
+    color: #fff !important;
+    margin: 0;
+    font-size: clamp(1.2rem, 4vw, 1.55rem);
     line-height: 1.2;
     overflow-wrap: anywhere;
   }
@@ -279,172 +108,288 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    color: rgba(255, 255, 255, 0.95);
-    font-size: 0.88rem;
-    margin-bottom: 10px;
   }
 
-  .account-email-line p {
+  .account-overlay #studentEmail {
+    color: rgba(255, 255, 255, 0.96) !important;
     margin: 0;
+    font-size: clamp(0.82rem, 2.8vw, 0.96rem);
     overflow-wrap: anywhere;
   }
 
-  .account-bottom-row {
+  .account-actions-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
+    margin-top: 4px;
     flex-wrap: wrap;
   }
 
-  #studentStatus {
+  .account-overlay #studentStatus {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     margin: 0;
+    white-space: nowrap;
     padding: 6px 14px;
     border-radius: 999px;
     font-size: 0.82rem;
     font-weight: 600;
-    background: #48bb78;
-    color: #fff;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
   }
 
-  #studentStatus.pending {
-    background: #f59e0b;
-    color: #fff;
+  .account-overlay #studentStatus.approved {
+    background: #48bb78 !important;
+    color: #fff !important;
   }
 
-  #studentStatus.rejected {
-    background: #ef4444;
-    color: #fff;
-  }
-
-  .account-signout {
+  .account-overlay .account-signout {
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    white-space: nowrap;
     padding: 7px 14px;
     border-radius: 12px;
-    color: #fff;
-    font-size: 0.85rem;
-    font-weight: 600;
-    border: 1px solid rgba(255, 255, 255, 0.85);
-    background: rgba(255, 255, 255, 0.14);
-    backdrop-filter: blur(8px);
+    color: #fff !important;
+    border: 1px solid rgba(255, 255, 255, 0.88) !important;
+    background: rgba(255, 255, 255, 0.16) !important;
     -webkit-backdrop-filter: blur(8px);
-    cursor: pointer;
-    transition: background 0.2s;
+    backdrop-filter: blur(8px);
   }
 
-  .account-signout:hover {
-    background: rgba(255, 255, 255, 0.26);
-  }
-
-  /* 2. Music Player Card (Matches Screenshot) */
+  /* Music Card */
   .music-card {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding: 16px 18px;
-    background: rgba(255, 255, 255, 0.66);
-  }
-
-  .music-cover-wrap {
-    flex-shrink: 0;
+    margin-top: 16px;
+    background: rgba(255, 255, 255, 0.68) !important;
+    border-radius: 24px !important;
   }
 
   .music-cover {
-    width: 78px;
-    height: 78px;
-    border-radius: 16px;
-    object-fit: cover;
-    display: block;
+    border-radius: 16px !important;
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
   }
 
-  .music-info {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .music-info h2 {
-    margin: 0 0 3px;
-    font-size: 1.08rem;
-    font-weight: 700;
-    color: var(--text-dark);
-  }
-
-  .music-info p {
-    margin: 0 0 10px;
-    font-size: 0.85rem;
-    color: var(--text-muted);
-  }
-
-  .music-controls-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-
-  .music-controls {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
   .music-controls .soft-button {
-    background: rgba(235, 243, 255, 0.92);
-    border: 1px solid rgba(10, 88, 202, 0.18);
-    color: #0b2545;
+    background: rgba(235, 243, 255, 0.94) !important;
+    border: 1px solid rgba(10, 88, 202, 0.2) !important;
+    border-radius: 12px !important;
     font-weight: 600;
-    font-size: 0.84rem;
-    padding: 8px 14px;
-    border-radius: 12px;
-    cursor: pointer;
-    transition: all 0.2s;
   }
 
-  .music-controls .soft-button:hover {
-    background: #dbeafe;
+  /* Transparent Hero Banner */
+  .student-dashboard-hero {
+    margin-top: 16px;
+    border-radius: 24px !important;
+    background: linear-gradient(135deg, rgba(16, 36, 62, 0.34) 0%, rgba(16, 36, 62, 0.14) 100%) !important;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    border: 1px solid rgba(255, 255, 255, 0.5) !important;
   }
 
-  #musicStatus {
-    display: block;
-    margin-top: 6px;
-    font-size: 0.8rem;
-    color: var(--text-muted);
+  .student-dashboard-hero .hero-shade {
+    display: none;
   }
 
-  /* Equalizer Waveform Graphic */
-  .waveform {
-    display: flex;
-    align-items: center;
-    gap: 3px;
-    height: 28px;
-    padding-right: 4px;
+  .student-dashboard-hero .hero-copy {
+    position: relative;
+    padding-left: 16px;
   }
 
-  .waveform span {
-    width: 3px;
-    border-radius: 3px;
-    background: rgba(255, 255, 255, 0.75);
-    transition: height 0.2s ease;
+  .student-dashboard-hero .hero-copy::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 4px;
+    bottom: 4px;
+    width: 4px;
+    border-radius: 4px;
+    background: linear-gradient(180deg, #a855f7 0%, #6366f1 100%);
   }
 
-  .waveform span:nth-child(1) { height: 6px; }
-  .waveform span:nth-child(2) { height: 14px; }
-  .waveform span:nth-child(3) { height: 10px; }
-  .waveform span:nth-child(4) { height: 22px; }
-  .waveform span:nth-child(5) { height: 16px; }
-  .waveform span:nth-child(6) { height: 26px; }
-  .waveform span:nth-child(7) { height: 14px; }
-  .waveform span:nth-child(8) { height: 18px; }
-  .waveform span:nth-child(9) { height: 8px; }
+  /* Semester Tabs & Primary Buttons */
+  .semester-tabs button {
+    border-radius: 12px !important;
+  }
 
-  .waveform.playing span {
-    background: #0a58ca;
-    animation: wavePulse 0
+  .semester-tabs button.active {
+    background: #0a58ca !important;
+    color: #fff !important;
+    border-color: #0a58ca !important;
+  }
+
+  button.primary {
+    background: #0a58ca !important;
+    border-radius: 14px !important;
+  }
+
+  @media (max-width: 600px) {
+    .account-background { padding: 14px; border-radius: 20px; }
+    .account-overlay { gap: 12px; }
+    .account-avatar { width: 54px; height: 54px; }
+    .account-overlay h2 { font-size: 1.2rem; }
+    .account-overlay #studentEmail { font-size: 0.82rem; }
+    .account-overlay #studentStatus { padding: 5px 11px; font-size: 0.76rem; }
+    .account-overlay .account-signout { padding: 6px 11px; font-size: 0.8rem; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <img src="assets/niru-study-notes-logo.png" alt="Niru Study Notes logo" class="brand-logo">
+  <div class="brand-copy"><h1>Niru Study Notes</h1><p>Learn • Grow • Succeed</p></div>
+</header>
+
+<main class="wrap">
+  <div id="notice" class="notice" role="status" aria-live="polite"></div>
+
+  <!-- AUTH VIEW -->
+  <section id="authView" class="auth-wrap">
+    <div class="auth-card card">
+      <span class="eyebrow blue-text">WELCOME BACK</span>
+      <h2 id="authTitle">Student Login</h2>
+      <p class="muted" id="authDescription">Sign in using your registered email address and password.</p>
+      <form id="loginForm">
+        <label>Email address<input id="loginEmail" type="email" autocomplete="username" placeholder="Enter your registered email" required></label>
+        <label>Password<input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter your password" required></label>
+        <label class="checkline"><input id="showPassword" type="checkbox"> Show password</label>
+        <button class="primary full" type="submit">Sign In</button>
+        <button class="text-button full-text" id="forgotLink" type="button">Forgot password?</button>
+        <p class="switchline">New student? <button class="text-button" id="showRegister" type="button">Create an account</button></p>
+      </form>
+      <form id="registerForm" class="hidden">
+        <label>Full name<input id="regName" type="text" autocomplete="name" placeholder="Enter your full name" required></label>
+        <label>Email address<input id="regEmail" type="email" autocomplete="email" placeholder="you@example.com" required></label>
+        <label>Create password<input id="regPassword" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters" required></label>
+        <label>Confirm password<input id="regConfirm" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter password" required></label>
+        <p class="help">Your registration will remain pending until the administrator approves it. Sign in and recover your password using this registered email address.</p>
+        <button class="primary full" type="submit">Create Account</button>
+        <p class="switchline">Already registered? <button class="text-button" id="showLogin" type="button">Back to login</button></p>
+      </form>
+      <form id="forgotForm" class="hidden">
+        <p class="muted">Enter your registered email address. We will send you a password-reset link.</p>
+        <label>Registered email address<input id="forgotEmail" type="email" autocomplete="email" placeholder="you@example.com" required></label>
+        <button class="primary full" type="submit">Send recovery email</button>
+        <p class="switchline"><button class="text-button" id="forgotBack" type="button">Back to login</button></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- STUDENT VIEW -->
+  <section id="studentView" class="hidden">
+    <!-- 1. Account Card -->
+    <section class="student-welcome-image account-background" aria-label="Student account over nature background">
+      <div class="account-overlay">
+        <div class="account-avatar" aria-hidden="true">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
+          </svg>
+        </div>
+        <div class="account-divider"></div>
+        <div class="account-main">
+          <div class="account-label">YOUR ACCOUNT</div>
+          <h2 id="studentWelcome">Student account</h2>
+          <div class="account-email-line">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
+            </svg>
+            <p id="studentEmail"> </p>
+          </div>
+          <div class="account-actions-row">
+            <p id="studentStatus" class="status pending">Pending approval</p>
+            <button id="studentLogout" class="soft-button account-signout" type="button">Sign Out</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Music Player Card -->
+    <section class="music-card card">
+      <div class="music-cover-wrap"><img src="assets/built-for-more-cover.jpeg" alt="Built for More music cover" class="music-cover"></div>
+      <div class="music-info">
+        <h2>A peaceful place to study</h2>
+        <p>Enjoy your selected music while you learn.</p>
+        <div class="music-controls">
+          <button id="musicPlay" class="soft-button" type="button">▶ Play music</button>
+          <button id="musicStop" class="soft-button" type="button">■ Stop</button>
+          <span id="musicStatus" class="muted small">Ready to play</span>
+        </div>
+        <audio id="studyAudio" preload="metadata" src="assets/login-song.mpeg"></audio>
+      </div>
+    </section>
+
+    <!-- 3. Hero Banner -->
+    <section class="hero student-dashboard-hero">
+      <div class="hero-shade"></div>
+      <div class="hero-copy">
+        <span class="eyebrow">YOUR LEARNING JOURNEY</span>
+        <h2>Welcome to Niru Study Notes</h2>
+        <p>Learn with confidence. Grow with knowledge. Build your future.</p>
+        <p>Study resources for B.Sc. PCM students.</p>
+      </div>
+    </section>
+
+    <!-- 4. Study Library Card -->
+    <section class="card">
+      <span class="eyebrow blue-text">YOUR STUDY SPACE</span>
+      <h2>Study Library</h2>
+      <p class="muted">Choose a semester to find your resources.</p>
+      <div class="semester-tabs" id="studentSemesterTabs"></div>
+      <div id="studentMaterials" class="material-grid"></div>
+    </section>
+
+    <!-- 5. Password Settings Card -->
+    <section class="card">
+      <h2>Password settings</h2>
+      <p class="muted">Change your password after signing in.</p>
+      <form id="changePasswordForm" class="inline-form">
+        <label>New password<input id="newPassword" type="password" minlength="8" required></label>
+        <label>Confirm password<input id="confirmNewPassword" type="password" minlength="8" required></label>
+        <button class="primary" type="submit">Update password</button>
+      </form>
+    </section>
+  </section>
+
+  <!-- ADMIN VIEW -->
+  <section id="adminView" class="hidden">
+    <div class="card section-head"><div><span class="eyebrow blue-text">YOUR ACCOUNT</span><h2>Administrator account</h2><p id="adminEmail" class="muted"></p><p>Administrator access configured.</p></div><button id="adminLogout" class="soft-button">Sign Out</button></div>
+    <section class="card"><span class="eyebrow blue-text">YOUR STUDY SPACE</span><h2>Study Library</h2><p class="muted">Manage materials published for students.</p><div class="semester-tabs" id="adminSemesterTabs"></div><div id="adminMaterialCards" class="material-grid"></div></section>
+    <section class="card">
+      <div class="section-head"><div><span class="eyebrow blue-text">ADMINISTRATOR PANEL</span><h2>Student Management</h2><p class="muted">Review registrations and manage resources.</p></div><button id="refreshAdmin" class="soft-button">Refresh list</button></div>
+      <p id="studentCounts" class="muted"></p><div class="status-tabs"><button data-status="pending" class="tab active">Pending</button><button data-status="approved" class="tab">Approved</button><button data-status="rejected" class="tab">Rejected</button></div><div id="studentList" class="list"></div>
+      <hr><h2>Add Study Material</h2><p class="muted">Publish a PDF link for your students. Make sure the Drive link is accessible to them.</p>
+      <form id="addMaterialForm" class="material-form">
+        <label>PDF title<input id="materialTitle" placeholder="e.g. Laws of Thermodynamics" required></label>
+        <label>Semester<select id="materialSemester" required><option value="">Choose semester</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+        <label class="wide">PDF URL<input id="materialUrl" type="url" placeholder="https://drive.google.com/..." required></label>
+        <button class="primary wide" type="submit">Add PDF to Library</button>
+      </form>
+      <h3>Existing Study Materials</h3><div id="adminMaterials" class="list"></div>
+    </section>
+    <section class="card" id="presenceDashboard">
+      <span class="eyebrow blue-text">STUDENT ACTIVITY</span><h2>Student Login History</h2>
+      <p class="muted">Online means a student has checked in during the last 90 seconds.</p>
+      <div class="presence-stats">
+        <button class="presence-stat" id="presenceTotalCard"><small>Total approved students</small><strong id="presenceTotal">0</strong><span>Click to view students</span></button>
+        <button class="presence-stat online-stat" id="presenceOnlineCard"><small>Online now</small><strong id="presenceOnline">0</strong><span>Click to view online students</span></button>
+        <button class="presence-stat" id="presenceOfflineCard"><small>Offline</small><strong id="presenceOffline">0</strong><span>Click to view offline students</span></button>
+      </div>
+      <div id="presenceDetail" class="hidden"><div class="section-head"><h3 id="presenceDetailTitle">Students</h3><button id="backToPresenceDashboard" class="soft-button">Back to dashboard</button></div><div id="presenceDetailList" class="list"></div></div>
+      <div id="studentHistoryPanel" class="hidden"><div class="section-head"><h3 id="studentHistoryTitle">Student login history</h3><button id="backToPresence" class="soft-button">Back to students</button></div><p class="muted">Latest 20 login records for this student.</p><div id="studentHistoryList" class="list"></div></div>
+    </section>
+  </section>
+
+  <dialog id="studentManageDialog" class="manage-dialog">
+    <form id="studentManageForm" method="dialog">
+      <div class="section-head"><h2 id="manageDialogTitle">Student information</h2><button type="button" id="closeManageDialog" class="soft-button">Close</button></div>
+      <p id="manageStudentUid" class="muted small"></p>
+      <label>Full name<input id="manageStudentName" required></label>
+      <label>Email address<input id="manageStudentEmail" type="email" readonly></label>
+      <label>Account status<select id="manageStudentStatus"><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></label>
+      <div class="dialog-actions"><button type="submit" class="primary" id="saveStudentDetails">Save changes</button></div>
+    </form>
+  </dialog>
+
+  <footer>© 2026 Niru Study Notes. Learn something new every day.</footer>
+</main>
+<script type="module" src="app.js"></script>
+</body></html>
