@@ -30,7 +30,7 @@
     </div>
   </div>
 
-  <!-- Right side: ONLY Notifications and Messages icons -->
+  <!-- Right side: Separate Notifications and Messages icons -->
   <div class="topbar-right">
     <button id="headerNotifBtn" class="topbar-icon-btn" type="button" aria-label="Admin Notifications">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -49,7 +49,7 @@
   </div>
 </header>
 
-<!-- Hamburger Menu (☰) Dropdown with 4 options -->
+<!-- Hamburger Menu (☰) Dropdown with exact 4 options -->
 <div id="headerMenuBackdrop" class="header-menu-backdrop hidden"></div>
 <nav id="headerMenuDropdown" class="header-menu-dropdown hidden" aria-label="Dashboard Menu">
   <button type="button" id="menuHomeOption" class="header-menu-item">
@@ -149,6 +149,7 @@
         <span class="eyebrow">YOUR LEARNING JOURNEY</span>
         <h2>Welcome to Niru Study Notes</h2>
         <p>Learn with confidence. Grow with knowledge. Build your future.</p>
+        <p class="hero-sub">Study resources for B.Sc. PCM students.</p>
       </div>
     </section>
 
@@ -226,9 +227,9 @@
       <div class="now-playing-banner">
         <img id="collectionCover" src="assets/built-for-more-cover.jpeg" alt="Current song cover" class="collection-active-cover">
         <div class="now-playing-meta">
-          <small class="eyebrow blue-text">NOW PLAYING</small>
+          <small class="eyebrow blue-text">CURRENT TRACK</small>
           <strong id="collectionCurrentTitle">1. Built for More (Theme)</strong>
-          <span id="collectionPlaybackState" class="muted small">Ready to play</span>
+          <span id="collectionPlaybackState" class="muted small">Select any song below to play</span>
         </div>
         <button id="collectionStopBtn" class="soft-button" type="button">■ Stop</button>
       </div>
@@ -237,7 +238,7 @@
     </div>
   </section>
 
-  <!-- RESULTS & EXAM NOTIFICATIONS SECTION -->
+  <!-- RESULTS & EXAM NOTIFICATIONS SECTION (Opened from Menu -> Results & Exam Notifications) -->
   <section id="resultsPageView" class="hidden">
     <div class="card results-card">
       <div class="section-head">
@@ -256,7 +257,7 @@
     </div>
   </section>
 
-  <!-- STUDENT NOTIFICATIONS VIEW (Read-only Admin Notifications) -->
+  <!-- STUDENT NOTIFICATIONS VIEW (Opened from Header Notification Bell Icon - View Only) -->
   <section id="notificationsView" class="hidden">
     <div class="card notifications-card">
       <div class="section-head">
@@ -334,23 +335,25 @@
   <footer>© 2026 Niru Study Notes. Learn something new every day.</footer>
 </main>
 
+<!-- Hidden Audio Element for 30-Song Playback -->
+<audio id="studyAudio" preload="none" src="assets/login-song.mpeg"></audio>
+
 <!-- Floating Rectangular Music Player (Bottom-Right Corner) -->
 <aside id="floatingMusicPlayer" class="floating-music-player hidden" aria-label="Floating Music Player">
   <div class="fmp-top-row">
     <div class="fmp-title-wrap">
-      <span class="fmp-badge">🎵</span>
+      <span class="fmp-badge" aria-hidden="true">🎵</span>
       <strong id="fmpSongTitle">1. Built for More (Theme)</strong>
     </div>
-    <button type="button" id="fmpCloseBtn" class="fmp-close-btn" aria-label="Close music player">×</button>
+    <button id="fmpCloseBtn" class="fmp-close-btn" type="button" aria-label="Close music player">×</button>
   </div>
   <div class="fmp-controls">
-    <button type="button" id="fmpPlayPauseBtn" class="fmp-btn fmp-btn-primary">Ⅱ Pause</button>
-    <button type="button" id="fmpNextBtn" class="fmp-btn">⏭ Next</button>
-    <button type="button" id="fmpStopBtn" class="fmp-btn">■ Stop</button>
+    <button id="fmpPlayPauseBtn" class="fmp-btn fmp-btn-primary" type="button">Ⅱ Pause</button>
+    <button id="fmpNextBtn" class="fmp-btn" type="button">⏭ Next</button>
+    <button id="fmpStopBtn" class="fmp-btn" type="button">■ Stop</button>
   </div>
 </aside>
 
-<audio id="studyAudio" preload="metadata" src="assets/login-song.mpeg"></audio>
 <script type="module" src="app.js"></script>
 </body>
 </html>
