@@ -1,141 +1,207 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#083e75"><meta name="description" content="Niru Study Notes student learning portal">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#083e75">
+<meta name="description" content="Niru Study Notes student learning portal">
 <link rel="icon" type="image/png" href="assets/niru-study-notes-logo.png">
-<link rel="stylesheet" href="style.css?v=3"><title>Niru Study Notes</title>
+<link rel="stylesheet" href="style.css?v=3">
+<title>Niru Study Notes</title>
 
 <style>
-  /* Full-screen scenic nature background + glassmorphic theme */
-  body {
+  /* Full-screen scenic backdrop */
+  html, body {
     margin: 0;
+    padding: 0;
     min-height: 100vh;
     background:
-      linear-gradient(180deg, rgba(6, 26, 52, 0.48) 0%, rgba(10, 38, 70, 0.25) 45%, rgba(6, 26, 52, 0.58) 100%),
+      linear-gradient(180deg, rgba(6, 26, 52, 0.42) 0%, rgba(10, 38, 70, 0.22) 45%, rgba(6, 26, 52, 0.55) 100%),
       url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1600&q=80') center/cover fixed no-repeat !important;
   }
 
-  /* Header Bar */
+  /* Fix status bar overlap & keep logo + title tight on the left */
   .topbar {
-    background: linear-gradient(180deg, rgba(6, 24, 48, 0.85) 0%, rgba(6, 24, 48, 0.42) 100%) !important;
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 50 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    padding: calc(env(safe-area-inset-top, 28px) + 8px) 14px 10px !important;
+    background: linear-gradient(180deg, rgba(6, 24, 48, 0.88) 0%, rgba(6, 24, 48, 0.45) 100%) !important;
+    backdrop-filter: blur(12px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14) !important;
   }
 
-  /* Glassmorphic Cards */
+  .topbar .brand-logo {
+    width: 36px !important;
+    height: 36px !important;
+    flex-shrink: 0 !important;
+    margin: 0 !important;
+  }
+
+  .topbar .brand-copy {
+    text-align: left !important;
+    margin: 0 !important;
+  }
+
+  .topbar .brand-copy h1 {
+    margin: 0 !important;
+    font-size: 1.08rem !important;
+    line-height: 1.15 !important;
+    color: #fff !important;
+  }
+
+  .topbar .brand-copy p {
+    margin: 2px 0 0 !important;
+    font-size: 0.72rem !important;
+    color: rgba(255, 255, 255, 0.86) !important;
+  }
+
+  /* Compressed main container */
+  .wrap {
+    max-width: 680px !important;
+    margin: 0 auto !important;
+    padding: 10px 11px 24px !important;
+  }
+
+  /* Compressed Glass Cards */
   .card {
-    background: rgba(255, 255, 255, 0.78) !important;
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
+    background: rgba(255, 255, 255, 0.76) !important;
+    backdrop-filter: blur(16px) !important;
+    -webkit-backdrop-filter: blur(16px) !important;
     border: 1px solid rgba(255, 255, 255, 0.72) !important;
-    border-radius: 24px !important;
-    box-shadow: 0 12px 32px rgba(7, 25, 52, 0.18) !important;
+    border-radius: 20px !important;
+    padding: 14px 15px !important;
+    margin: 0 0 10px 0 !important;
+    box-shadow: 0 8px 24px rgba(7, 25, 52, 0.16) !important;
   }
 
-  /* Compact Account Panel */
+  .card h2 {
+    margin: 2px 0 4px !important;
+    font-size: 1.12rem !important;
+    line-height: 1.25 !important;
+  }
+
+  .card .muted {
+    margin: 0 0 8px !important;
+    font-size: 0.82rem !important;
+    line-height: 1.35 !important;
+  }
+
+  .eyebrow {
+    font-size: 0.68rem !important;
+    margin-bottom: 2px !important;
+    display: inline-block !important;
+  }
+
+  /* 1. Compressed Glass Account Panel */
   .account-background {
-    position: relative;
-    display: flex;
-    align-items: center;
-    min-height: 0;
-    height: auto;
-    padding: 16px;
-    box-sizing: border-box;
-    overflow: hidden;
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.24) 0%, rgba(15, 46, 84, 0.38) 100%);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    border: 1px solid rgba(255, 255, 255, 0.62);
-    border-radius: 24px;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+    position: relative !important;
+    display: flex !important;
+    align-items: center !important;
+    min-height: 0 !important;
+    height: auto !important;
+    padding: 12px 14px !important;
+    margin: 0 0 10px 0 !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.24) 0%, rgba(15, 46, 84, 0.36) 100%) !important;
+    backdrop-filter: blur(14px) !important;
+    -webkit-backdrop-filter: blur(14px) !important;
+    border: 1px solid rgba(255, 255, 255, 0.6) !important;
+    border-radius: 20px !important;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.15) !important;
   }
 
   .account-overlay {
-    position: relative;
-    z-index: 2;
-    width: 100%;
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    color: #fff;
+    position: relative !important;
+    z-index: 2 !important;
+    width: 100% !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: #fff !important;
   }
 
   .account-avatar {
-    width: 66px;
-    height: 66px;
-    border-radius: 50%;
-    background: rgba(219, 234, 254, 0.92);
-    color: #4b83c3;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+    width: 52px !important;
+    height: 52px !important;
+    border-radius: 50% !important;
+    background: rgba(219, 234, 254, 0.92) !important;
+    color: #4b83c3 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
   }
 
   .account-divider {
-    width: 1px;
-    align-self: stretch;
-    background: rgba(255, 255, 255, 0.45);
+    width: 1px !important;
+    align-self: stretch !important;
+    background: rgba(255, 255, 255, 0.45) !important;
   }
 
   .account-main {
-    flex: 1;
-    min-width: 0;
-    display: grid;
-    gap: 5px;
+    flex: 1 !important;
+    min-width: 0 !important;
+    display: grid !important;
+    gap: 3px !important;
   }
 
   .account-label {
-    color: rgba(255, 255, 255, 0.9);
-    font-size: 0.74rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.9) !important;
+    font-size: 0.66rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.08em !important;
+    text-transform: uppercase !important;
   }
 
   .account-overlay h2 {
     color: #fff !important;
-    margin: 0;
-    font-size: clamp(1.2rem, 4vw, 1.55rem);
-    line-height: 1.2;
-    overflow-wrap: anywhere;
+    margin: 0 !important;
+    font-size: 1.15rem !important;
+    line-height: 1.18 !important;
+    overflow-wrap: anywhere !important;
   }
 
   .account-email-line {
-    display: flex;
-    align-items: center;
-    gap: 6px;
+    display: flex !important;
+    align-items: center !important;
+    gap: 5px !important;
   }
 
   .account-overlay #studentEmail {
     color: rgba(255, 255, 255, 0.96) !important;
-    margin: 0;
-    font-size: clamp(0.82rem, 2.8vw, 0.96rem);
-    overflow-wrap: anywhere;
+    margin: 0 !important;
+    font-size: 0.8rem !important;
+    overflow-wrap: anywhere !important;
   }
 
   .account-actions-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-top: 4px;
-    flex-wrap: wrap;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    margin-top: 3px !important;
   }
 
   .account-overlay #studentStatus {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin: 0;
-    white-space: nowrap;
-    padding: 6px 14px;
-    border-radius: 999px;
-    font-size: 0.82rem;
-    font-weight: 600;
+    display: inline-flex !important;
+    align-items: center !important;
+    margin: 0 !important;
+    white-space: nowrap !important;
+    padding: 4px 11px !important;
+    border-radius: 999px !important;
+    font-size: 0.74rem !important;
+    font-weight: 600 !important;
   }
 
   .account-overlay #studentStatus.approved {
@@ -144,71 +210,159 @@
   }
 
   .account-overlay .account-signout {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    white-space: nowrap;
-    padding: 7px 14px;
-    border-radius: 12px;
+    display: inline-flex !important;
+    align-items: center !important;
+    white-space: nowrap !important;
+    padding: 5px 11px !important;
+    border-radius: 10px !important;
+    font-size: 0.76rem !important;
     color: #fff !important;
     border: 1px solid rgba(255, 255, 255, 0.88) !important;
     background: rgba(255, 255, 255, 0.16) !important;
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
+    margin: 0 !important;
   }
 
-  /* Music Card */
+  /* 2. Compressed Music Player Card (Horizontal Row) */
   .music-card {
-    margin-top: 16px;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 12px !important;
+    padding: 12px 13px !important;
+    margin: 0 0 10px 0 !important;
     background: rgba(255, 255, 255, 0.68) !important;
-    border-radius: 24px !important;
+    border-radius: 20px !important;
+  }
+
+  .music-cover-wrap {
+    flex-shrink: 0 !important;
+    width: 62px !important;
+    height: 62px !important;
   }
 
   .music-cover {
-    border-radius: 16px !important;
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+    width: 62px !important;
+    height: 62px !important;
+    border-radius: 13px !important;
+    object-fit: cover !important;
+    display: block !important;
+  }
+
+  .music-info {
+    flex: 1 !important;
+    min-width: 0 !important;
+  }
+
+  .music-info h2 {
+    margin: 0 0 2px !important;
+    font-size: 0.96rem !important;
+    line-height: 1.2 !important;
+    color: #0f1f38 !important;
+  }
+
+  .music-info p {
+    margin: 0 0 7px !important;
+    font-size: 0.76rem !important;
+    line-height: 1.25 !important;
+    color: #4a5d75 !important;
+  }
+
+  .music-controls {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    flex-wrap: nowrap !important;
   }
 
   .music-controls .soft-button {
-    background: rgba(235, 243, 255, 0.94) !important;
+    background: rgba(235, 243, 255, 0.96) !important;
     border: 1px solid rgba(10, 88, 202, 0.2) !important;
-    border-radius: 12px !important;
-    font-weight: 600;
+    color: #0b2545 !important;
+    border-radius: 10px !important;
+    padding: 6px 10px !important;
+    font-size: 0.76rem !important;
+    font-weight: 600 !important;
+    white-space: nowrap !important;
+    margin: 0 !important;
+    width: auto !important;
   }
 
-  /* Transparent Hero Banner */
-  .student-dashboard-hero {
-    margin-top: 16px;
-    border-radius: 24px !important;
+  #musicStatus {
+    display: block !important;
+    margin: 4px 0 0 !important;
+    font-size: 0.72rem !important;
+    color: #4a5d75 !important;
+  }
+
+  /* 3. Transparent Hero Banner (Overrides grey box in style.css) */
+  .hero.student-dashboard-hero {
+    position: relative !important;
+    min-height: 0 !important;
+    padding: 14px 15px !important;
+    margin: 0 0 10px 0 !important;
+    border-radius: 20px !important;
     background: linear-gradient(135deg, rgba(16, 36, 62, 0.34) 0%, rgba(16, 36, 62, 0.14) 100%) !important;
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
-    border: 1px solid rgba(255, 255, 255, 0.5) !important;
+    backdrop-filter: blur(6px) !important;
+    -webkit-backdrop-filter: blur(6px) !important;
+    border: 1px solid rgba(255, 255, 255, 0.52) !important;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.14) !important;
   }
 
-  .student-dashboard-hero .hero-shade {
-    display: none;
+  .hero.student-dashboard-hero .hero-shade {
+    display: none !important;
   }
 
-  .student-dashboard-hero .hero-copy {
-    position: relative;
-    padding-left: 16px;
+  .hero.student-dashboard-hero .hero-copy {
+    position: relative !important;
+    padding: 0 0 0 12px !important;
+    background: transparent !important;
+    color: #fff !important;
   }
 
-  .student-dashboard-hero .hero-copy::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 4px;
-    bottom: 4px;
-    width: 4px;
-    border-radius: 4px;
-    background: linear-gradient(180deg, #a855f7 0%, #6366f1 100%);
+  .hero.student-dashboard-hero .hero-copy::before {
+    content: "" !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 2px !important;
+    bottom: 2px !important;
+    width: 3.5px !important;
+    border-radius: 4px !important;
+    background: linear-gradient(180deg, #a855f7 0%, #6366f1 100%) !important;
   }
 
-  /* Semester Tabs & Primary Buttons */
+  .hero.student-dashboard-hero .eyebrow {
+    color: rgba(255, 255, 255, 0.92) !important;
+  }
+
+  .hero.student-dashboard-hero h2 {
+    margin: 2px 0 4px !important;
+    font-size: 1.28rem !important;
+    line-height: 1.18 !important;
+    color: #fff !important;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.25) !important;
+  }
+
+  .hero.student-dashboard-hero p {
+    margin: 2px 0 0 !important;
+    font-size: 0.78rem !important;
+    line-height: 1.3 !important;
+    color: rgba(255, 255, 255, 0.95) !important;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.25) !important;
+  }
+
+  /* 4. Compact Semester Pills & Forms */
+  .semester-tabs {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    margin: 8px 0 10px !important;
+  }
+
   .semester-tabs button {
-    border-radius: 12px !important;
+    padding: 6px 12px !important;
+    border-radius: 10px !important;
+    font-size: 0.78rem !important;
+    margin: 0 !important;
   }
 
   .semester-tabs button.active {
@@ -217,19 +371,29 @@
     border-color: #0a58ca !important;
   }
 
-  button.primary {
-    background: #0a58ca !important;
-    border-radius: 14px !important;
+  .inline-form {
+    display: grid !important;
+    gap: 10px !important;
+    margin-top: 8px !important;
   }
 
-  @media (max-width: 600px) {
-    .account-background { padding: 14px; border-radius: 20px; }
-    .account-overlay { gap: 12px; }
-    .account-avatar { width: 54px; height: 54px; }
-    .account-overlay h2 { font-size: 1.2rem; }
-    .account-overlay #studentEmail { font-size: 0.82rem; }
-    .account-overlay #studentStatus { padding: 5px 11px; font-size: 0.76rem; }
-    .account-overlay .account-signout { padding: 6px 11px; font-size: 0.8rem; }
+  .inline-form input {
+    padding: 9px 12px !important;
+    border-radius: 10px !important;
+    font-size: 0.88rem !important;
+  }
+
+  button.primary {
+    background: #0a58ca !important;
+    border-radius: 12px !important;
+    padding: 10px 14px !important;
+    font-size: 0.88rem !important;
+  }
+
+  footer {
+    padding: 8px 0 14px !important;
+    font-size: 0.74rem !important;
+    color: rgba(255, 255, 255, 0.9) !important;
   }
 </style>
 </head>
@@ -276,11 +440,11 @@
 
   <!-- STUDENT VIEW -->
   <section id="studentView" class="hidden">
-    <!-- 1. Account Card -->
+    <!-- 1. Compressed Account Card -->
     <section class="student-welcome-image account-background" aria-label="Student account over nature background">
       <div class="account-overlay">
         <div class="account-avatar" aria-hidden="true">
-          <svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
             <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
           </svg>
         </div>
@@ -289,7 +453,7 @@
           <div class="account-label">YOUR ACCOUNT</div>
           <h2 id="studentWelcome">Student account</h2>
           <div class="account-email-line">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
             </svg>
             <p id="studentEmail"> </p>
@@ -302,7 +466,7 @@
       </div>
     </section>
 
-    <!-- 2. Music Player Card -->
+    <!-- 2. Compressed Music Player Card -->
     <section class="music-card card">
       <div class="music-cover-wrap"><img src="assets/built-for-more-cover.jpeg" alt="Built for More music cover" class="music-cover"></div>
       <div class="music-info">
@@ -311,13 +475,13 @@
         <div class="music-controls">
           <button id="musicPlay" class="soft-button" type="button">▶ Play music</button>
           <button id="musicStop" class="soft-button" type="button">■ Stop</button>
-          <span id="musicStatus" class="muted small">Ready to play</span>
         </div>
+        <span id="musicStatus" class="muted small">Ready to play</span>
         <audio id="studyAudio" preload="metadata" src="assets/login-song.mpeg"></audio>
       </div>
     </section>
 
-    <!-- 3. Hero Banner -->
+    <!-- 3. Compressed Transparent Hero Banner -->
     <section class="hero student-dashboard-hero">
       <div class="hero-shade"></div>
       <div class="hero-copy">
@@ -328,7 +492,7 @@
       </div>
     </section>
 
-    <!-- 4. Study Library Card -->
+    <!-- 4. Compressed Study Library Card -->
     <section class="card">
       <span class="eyebrow blue-text">YOUR STUDY SPACE</span>
       <h2>Study Library</h2>
@@ -337,7 +501,7 @@
       <div id="studentMaterials" class="material-grid"></div>
     </section>
 
-    <!-- 5. Password Settings Card -->
+    <!-- 5. Compressed Password Settings Card -->
     <section class="card">
       <h2>Password settings</h2>
       <p class="muted">Change your password after signing in.</p>
