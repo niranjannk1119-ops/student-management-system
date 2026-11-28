@@ -1,647 +1,732 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
-import {
-  getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
-  sendPasswordResetEmail, signOut, onAuthStateChanged, updatePassword
-} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
-import {
-  getFirestore, doc, setDoc, getDoc, collection, query, getDocs,
-  addDoc, serverTimestamp, orderBy, limit, deleteDoc, where, onSnapshot, updateDoc, arrayUnion
-} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyC0v2RWJvF03HHnK2Upv134Ik8eScYE1AU",
-  authDomain: "niru-study-notes.firebaseapp.com",
-  projectId: "niru-study-notes",
-  storageBucket: "niru-study-notes.firebasestorage.app",
-  messagingSenderId: "497405407178",
-  appId: "1:497405407178:web:f3a7398d172e5381112933",
-  measurementId: "G-5KCS77Y8QC"
-};
-const ADMIN_UID = "Kbh5nTxWNgf2ObLIXfGhJ5O4YfG3";
-const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
-const $ = id => document.getElementById(id);
-let profile = null, selectedStudentStatus = "pending", studentSemester = "All", adminSemester = "All";
-let presenceTimer = null, presenceRefreshTimer = null, cachedStudents = [];
-const ONLINE_WINDOW_MS = 90 * 1000;
-const IS_RESULTS_PAGE = new URLSearchParams(window.location.search).get("view") === "results";
-
-// 10-track playlist for the dedicated Music Section
-const STUDY_PLAYLIST = [
-  { id: 1, title: "Built for More (Theme)", artist: "Niru Study Notes", cover: "assets/built-for-more-cover.jpeg", src: "assets/login-song.mpeg" },
-  { id: 2, title: "Morning Sunrise Focus", artist: "Calm Instrumental", cover: "assets/nature-sunrise-background.png", src: "assets/song-2.mp3" },
-  { id: 3, title: "Deep Concentration Flow", artist: "Study Ambience", cover: "assets/student-dashboard-background.png", src: "assets/song-3.mp3" },
-  { id: 4, title: "B.Sc. PCM Revision Beats", artist: "Lo-Fi Study", cover: "assets/built-for-more-cover.jpeg", src: "assets/song-4.mp3" },
-  { id: 5, title: "Peaceful Valley Rain", artist: "Nature Soundscape", cover: "assets/nature-sunrise-background.png", src: "assets/song-5.mp3" },
-  { id: 6, title: "Calm Piano Reflections", artist: "Soft Piano", cover: "assets/student-dashboard-background.png", src: "assets/song-6.mp3" },
-  { id: 7, title: "Evening Exam Prep", artist: "Ambient Chill", cover: "assets/built-for-more-cover.jpeg", src: "assets/song-7.mp3" },
-  { id: 8, title: "Quiet Mind Meditation", artist: "Zen Waves", cover: "assets/nature-sunrise-background.png", src: "assets/song-8.mp3" },
-  { id: 9, title: "Late Night Problem Solving", artist: "Focus Beats", cover: "assets/student-dashboard-background.png", src: "assets/song-9.mp3" },
-  { id: 10, title: "Confidence & Growth", artist: "Niru Study Notes", cover: "assets/built-for-more-cover.jpeg", src: "assets/song-10.mp3" }
-];
-let currentSongIndex = 0;
-
-function notice(message, error=false) {
-  const n=$("notice"); n.textContent=message; n.className="notice show"+(error?" error":"");
-  window.scrollTo({top:0,behavior:"smooth"});
-}
-function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function showForm(which){
-  ["loginForm","registerForm","forgotForm"].forEach(id=>$(id).classList.toggle("hidden",id!==which));
-  $("authTitle").textContent=which==="loginForm"?"Student Login":which==="registerForm"?"Create an account":"Forgot password";
-  $("authDescription").textContent=which==="loginForm"?"Sign in using your registered email address and password.":"";
-  $("notice").className="notice";
-}
-function showView(which){
-  ["authView","studentView","adminView","musicCollectionView","resultsPageView"].forEach(id=>$(id)?.classList.toggle("hidden",id!==which));
-  document.body.classList.toggle("auth-mode",which==="authView");
-  closeHeaderMenu();
-}
-function closeHeaderMenu(){
-  $("headerMenuDropdown")?.classList.add("hidden");
-  $("headerMenuBackdrop")?.classList.add("hidden");
-}
-function toggleHeaderMenu(){
-  const dropdown=$("headerMenuDropdown"), backdrop=$("headerMenuBackdrop");
-  if(!dropdown||!backdrop) return;
-  const isHidden=dropdown.classList.contains("hidden");
-  dropdown.classList.toggle("hidden",!isHidden);
-  backdrop.classList.toggle("hidden",!isHidden);
-}
-function validPhone(p){return /^[6-9]\d{9}$/.test(p);}
-function err(e){
- const m={"auth/email-already-in-use":"This email is already registered.","auth/invalid-credential":"Incorrect email or password.","auth/weak-password":"Use at least 8 characters for your password.","auth/too-many-requests":"Too many attempts. Please wait and try again.","auth/network-request-failed":"Network error. Check your internet connection.","permission-denied":"Firestore denied the action. Check that the supplied rules are published."};
- return m[e.code]||e.message||"Something went wrong.";
-}
-async function getProfile(uid){const s=await getDoc(doc(db,"users",uid));return s.exists()?{uid,...s.data()}:null;}
-function isAdmin(u){return !!u && u.uid === ADMIN_UID;}
-
-// Load & Save Official WhatsApp Channel URL in Firestore (settings/notifications)
-async function loadWhatsappChannelSetting(){
-  try{
-    const snap=await getDoc(doc(db,"settings","notifications"));
-    const url=snap.exists()?(snap.data().whatsappChannelUrl||"").trim():"";
-    if($("whatsappChannelUrlInput")) $("whatsappChannelUrlInput").value=url;
-    const joinBtn=$("joinWhatsappBtn"), unavail=$("whatsappUnavailableMsg");
-    if(joinBtn && unavail){
-      if(url){
-        joinBtn.href=url;
-        joinBtn.classList.remove("hidden");
-        unavail.classList.add("hidden");
-      }else{
-        joinBtn.href="#";
-        joinBtn.classList.add("hidden");
-        unavail.classList.remove("hidden");
-      }
-    }
-    return url;
-  }catch(ex){
-    console.warn("Could not load WhatsApp channel setting:",ex);
-    return "";
-  }
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:linear-gradient(180deg,rgba(6,28,58,.42),rgba(8,36,72,.30) 45%,rgba(5,22,48,.52)),url("assets/student-dashboard-background.png?v=2") center center/cover fixed no-repeat;
+  color:#1c2d49;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,Helvetica,sans-serif;
+  line-height:1.4;
 }
 
-$("whatsappSettingsForm")?.addEventListener("submit",async e=>{
-  e.preventDefault();
-  if(!isAdmin(auth.currentUser)) return;
-  const url=$("whatsappChannelUrlInput").value.trim();
-  if(!url) return notice("Please enter a valid WhatsApp Channel URL.",true);
-  try{
-    await setDoc(doc(db,"settings","notifications"),{
-      whatsappChannelUrl:url,
-      updatedAt:serverTimestamp(),
-      updatedBy:auth.currentUser.uid
-    },{merge:true});
-    notice("Official WhatsApp Channel link saved.");
-  }catch(ex){notice(err(ex),true);}
-});
-
-// Header Menu & Right-Side Icons (Notifications + Messages)
-$("headerMenuBtn")?.addEventListener("click",toggleHeaderMenu);
-$("headerMenuBackdrop")?.addEventListener("click",closeHeaderMenu);
-$("menuMusicOption")?.addEventListener("click",()=>{
-  closeHeaderMenu();
-  renderMusicCollection();
-  showView("musicCollectionView");
-});
-$("closeMusicSectionBtn")?.addEventListener("click",()=>{
-  if(isAdmin(auth.currentUser)) showView("adminView");
-  else showView("studentView");
-});
-$("menuSignOutOption")?.addEventListener("click",async()=>{
-  closeHeaderMenu();
-  await signOut(auth);
-  profile=null;
-  showView("authView");
-  showForm("loginForm");
-});
-$("headerNotifBtn")?.addEventListener("click",()=>{
-  closeHeaderMenu();
-  window.open("?view=results","_blank","noopener");
-});
-$("headerMsgBtn")?.addEventListener("click",()=>{
-  closeHeaderMenu();
-  ensureChatUI();
-  toggleChat(true);
-});
-
-// Music Collection & Player Controls
-function syncMusicUI(){
-  const song=STUDY_PLAYLIST[currentSongIndex]||STUDY_PLAYLIST[0];
-  const audio=$("studyAudio");
-  const isPlaying=audio && !audio.paused;
-  if($("mainMusicCover")) $("mainMusicCover").src=song.cover;
-  if($("mainMusicTitle")) $("mainMusicTitle").textContent=song.title;
-  if($("collectionCover")) $("collectionCover").src=song.cover;
-  if($("collectionCurrentTitle")) $("collectionCurrentTitle").textContent=song.title;
-  if($("collectionPlaybackState")) $("collectionPlaybackState").textContent=isPlaying?"Playing now":"Paused / Ready";
-  if($("musicStatus")) $("musicStatus").textContent=isPlaying?`Playing: ${song.title}`:"Ready to play";
-  if($("musicPlay")) $("musicPlay").textContent=isPlaying?"Ⅱ Pause music":"▶ Play music";
-  renderMusicCollection();
+/* Dedicated empty space at the top of the mobile screen */
+.mobile-top-spacer{
+  height:34px;
+  width:100%;
+  flex:none;
 }
 
-async function playSongAtIndex(index){
-  const audio=$("studyAudio");
-  if(!audio) return;
-  if(index===currentSongIndex && !audio.paused){
-    audio.pause();
-    syncMusicUI();
-    return;
-  }
-  if(index!==currentSongIndex){
-    currentSongIndex=index;
-    audio.src=STUDY_PLAYLIST[currentSongIndex].src;
-  }
-  try{
-    await audio.play();
-    syncMusicUI();
-  }catch(_){
-    notice("Audio file could not play. Ensure the song file exists in assets.",true);
-    syncMusicUI();
-  }
+/* Top Header */
+.topbar{
+  height:52px;
+  background:linear-gradient(180deg,rgba(7,31,64,.74),rgba(7,31,64,.32));
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  color:#fff;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 14px;
+  gap:10px;
+  flex:none;
+  position:relative;
+  z-index:80;
+}
+.topbar-left{display:flex;align-items:center;gap:10px;min-width:0}
+.topbar-right{display:flex;align-items:center;gap:12px;flex:none}
+.topbar-icon-btn{
+  background:transparent;
+  border:0;
+  color:#fff;
+  padding:6px;
+  border-radius:10px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  position:relative;
+  cursor:pointer;
+}
+.topbar-icon-btn:hover{background:rgba(255,255,255,.15)}
+.notif-dot{position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:#ff3b30;border:1.5px solid #083e75}
+.header-unread-badge{
+  position:absolute;
+  top:0;
+  right:-2px;
+  min-width:16px;
+  height:16px;
+  padding:0 4px;
+  border-radius:999px;
+  background:#1769e0;
+  color:#fff;
+  font-size:10px;
+  font-weight:700;
+  display:grid;
+  place-items:center;
+  border:1.5px solid #083e75;
+}
+.brand-logo{width:34px;height:34px;object-fit:cover;border-radius:8px;flex:none}
+.brand-copy{margin:0;text-align:left;min-width:0}
+.brand-copy h1{font-size:16px;font-weight:700;margin:0;line-height:1.15;color:#fff;white-space:nowrap}
+.brand-copy p{margin:1px 0 0;font-size:11px;color:rgba(255,255,255,.88);white-space:nowrap}
+
+/* Header Menu Dropdown (Three functional options) */
+.header-menu-backdrop{
+  position:fixed;
+  inset:0;
+  background:rgba(6,20,42,.38);
+  z-index:110;
+}
+.header-menu-dropdown{
+  position:fixed;
+  top:90px;
+  left:14px;
+  z-index:120;
+  width:min(270px,calc(100vw - 28px));
+  background:rgba(255,255,255,.96);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  border:1px solid rgba(255,255,255,.85);
+  border-radius:16px;
+  padding:6px;
+  box-shadow:0 16px 40px rgba(8,28,58,.28);
+  display:grid;
+  gap:4px;
+}
+.header-menu-item{
+  width:100%;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:11px 12px;
+  border:0;
+  border-radius:11px;
+  background:transparent;
+  color:#142642;
+  font-size:14px;
+  font-weight:600;
+  text-decoration:none;
+  text-align:left;
+  cursor:pointer;
+}
+.header-menu-item:hover{background:#edf4ff}
+.header-menu-item.menu-item-danger{color:#b42332}
+.header-menu-item.menu-item-danger:hover{background:#fff1f2}
+.menu-item-icon{font-size:16px;line-height:1}
+
+.wrap{max-width:1200px;margin:14px auto;padding:0 12px}
+
+/* Hero Banner */
+.hero{
+  border-radius:20px;
+  overflow:hidden;
+  position:relative;
+  background:linear-gradient(135deg,rgba(14,34,60,.34),rgba(14,34,60,.14)),url("assets/nature-sunrise-background.png") center 48%/cover no-repeat;
+  border:1px solid rgba(255,255,255,.55);
+  display:flex;
+  align-items:center;
+  color:#fff;
+  box-shadow:0 8px 22px rgba(7,25,52,.16);
+}
+.hero-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.22),transparent)}
+.hero-copy{position:relative;max-width:680px;padding:14px 16px}
+.hero h2{font-size:clamp(20px,5vw,36px);line-height:1.12;margin:4px 0}
+.hero p{font-size:13px;margin:2px 0}
+.eyebrow{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;display:block}
+
+/* Glass Cards */
+.card{
+  background:rgba(255,255,255,.78);
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+  border:1px solid rgba(255,255,255,.72);
+  border-radius:20px;
+  padding:14px;
+  box-shadow:0 8px 24px rgba(15,38,72,.14);
+  margin:10px 0;
 }
 
-function renderMusicCollection(){
-  const container=$("songListContainer");
-  if(!container) return;
-  const audio=$("studyAudio");
-  const isPlaying=audio && !audio.paused;
-  container.innerHTML=STUDY_PLAYLIST.map((song,idx)=>{
-    const active=idx===currentSongIndex;
-    const btnLabel=active&&isPlaying?"Ⅱ Pause":"▶ Play";
-    return `<div class="song-row ${active?"active":""}">
-      <img src="${safe(song.cover)}" alt="${safe(song.title)}" class="song-row-cover">
-      <div class="song-row-info">
-        <strong>${idx+1}. ${safe(song.title)}</strong>
-        <small>${safe(song.artist)}${active&&isPlaying?" · Playing":""}</small>
-      </div>
-      <button type="button" class="soft-button" data-play-song="${idx}">${btnLabel}</button>
-    </div>`;
-  }).join("");
+/* Music Player Card */
+.music-card{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  background:rgba(255,255,255,.68);
+}
+.music-cover-wrap{flex:none}
+.music-cover{width:56px;height:56px;object-fit:cover;border-radius:12px;display:block;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.music-info{flex:1;min-width:0}
+.music-info h2{margin:0 0 1px;font-size:15px;font-weight:700;color:#112340}
+.music-info p{margin:0 0 6px;color:#4e6380;font-size:11.5px}
+.music-controls-wrap{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.music-controls{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+.music-waveform{display:flex;align-items:center;gap:2.5px;height:20px;opacity:.75}
+.music-waveform span{width:2.5px;border-radius:2px;background:#fff}
+.music-waveform span:nth-child(1){height:5px}
+.music-waveform span:nth-child(2){height:11px}
+.music-waveform span:nth-child(3){height:8px}
+.music-waveform span:nth-child(4){height:17px}
+.music-waveform span:nth-child(5){height:12px}
+.music-waveform span:nth-child(6){height:20px}
+.music-waveform span:nth-child(7){height:11px}
+.music-waveform span:nth-child(8){height:14px}
+.music-waveform span:nth-child(9){height:6px}
+
+/* Dedicated Music Collection Section */
+.music-collection-card{max-width:600px;margin:0 auto}
+.now-playing-banner{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:12px;
+  margin:12px 0;
+  border-radius:16px;
+  background:rgba(235,243,255,.88);
+  border:1px solid rgba(13,79,208,.16);
+}
+.collection-active-cover{width:54px;height:54px;border-radius:12px;object-fit:cover;flex:none}
+.now-playing-meta{flex:1;min-width:0;display:flex;flex-direction:column}
+.now-playing-meta strong{font-size:14px;color:#112340;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song-list{display:grid;gap:8px;max-height:58dvh;overflow-y:auto;padding-right:2px}
+.song-row{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:8px 10px;
+  border-radius:13px;
+  background:rgba(255,255,255,.85);
+  border:1px solid rgba(25,55,95,.1);
+}
+.song-row.active{border-color:#0d4fd0;background:#eef5ff}
+.song-row-cover{width:42px;height:42px;border-radius:9px;object-fit:cover;flex:none}
+.song-row-info{flex:1;min-width:0}
+.song-row-info strong{display:block;font-size:13px;color:#112340;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song-row-info small{display:block;font-size:11px;color:#536885}
+
+/* Results & Exam Notifications Page */
+.results-card{max-width:560px;margin:20px auto;padding:24px 20px}
+.results-card h2{font-size:21px;margin:6px 0 10px;color:#102342}
+.results-lead{font-size:14.5px;color:#1c2d49;margin:0 0 12px}
+.results-sub{font-size:13.5px;color:#4a5f7d;margin:0 0 18px}
+.results-action-box{padding-top:4px}
+.whatsapp-btn{background:#128c7e!important;text-decoration:none;width:100%;padding:13px 16px;font-size:15px}
+.whatsapp-btn:hover{background:#0e7266!important}
+
+.soft-button{background:#e9effc;color:#1b3e76;border:1px solid rgba(13,79,208,.14);border-radius:10px;padding:6px 11px;font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.primary{background:#0d4fd0;color:#fff;border:0;border-radius:12px;padding:10px 14px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.primary:hover{background:#073eaa}
+.full,.wide{width:100%}
+.text-button{background:none;border:0;color:#0d55d8;cursor:pointer;font-size:14px}
+.full-text{display:block;margin:10px auto}
+
+/* Auth View */
+.auth-wrap{display:flex;justify-content:center}
+.auth-card{width:min(100%,460px);padding:24px}
+.auth-card h2{font-size:24px;margin:6px 0}
+.auth-card form label,.material-form label,.inline-form label{display:block;font-size:13px;color:#2b4365;font-weight:600;margin:12px 0}
+.auth-card input,.material-form input,.material-form select,.inline-form input{display:block;width:100%;margin-top:5px;padding:11px 12px;border:1px solid #cdd9eb;border-radius:10px;font-size:14px;background:rgba(255,255,255,.92)}
+.checkline{display:flex!important;align-items:center;gap:8px}
+.checkline input{width:auto!important;margin:0!important}
+.switchline{text-align:center;color:#7183a0}
+.muted,.help,.hint{color:#536885}
+.help{font-size:12px}
+.hint,.small{font-size:11px}
+.blue-text{color:#0d55d8}
+.notice{display:none;padding:8px 12px;border-radius:10px;margin:4px 0;font-size:12px}
+.notice.show{display:block;background:#e4f8ed;color:#087b4d}
+.notice.error{background:#ffeded;color:#b42332}
+.hidden{display:none!important}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.section-head h2{margin:4px 0}
+
+/* Account Card */
+.student-welcome-image{
+  border-radius:20px;
+  overflow:hidden;
+  position:relative;
+  display:flex;
+  align-items:center;
+  background:linear-gradient(135deg,rgba(255,255,255,.24),rgba(13,44,82,.38)),url("assets/student-dashboard-background.png?v=2") center 52%/cover;
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+  border:1px solid rgba(255,255,255,.65);
+  box-shadow:0 8px 22px rgba(12,35,68,.18);
+}
+.account-background{padding:11px 13px}
+.account-overlay{
+  position:relative;
+  z-index:2;
+  width:100%;
+  display:flex;
+  align-items:center;
+  gap:11px;
+  color:#fff;
+}
+.account-avatar{
+  width:48px;
+  height:48px;
+  border-radius:50%;
+  background:rgba(219,234,254,.92);
+  color:#4b83c3;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex:none;
+}
+.account-avatar svg{width:26px;height:26px}
+.account-divider{width:1px;align-self:stretch;background:rgba(255,255,255,.45)}
+.account-info-col{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.account-label{color:rgba(255,255,255,.9);font-size:10px;font-weight:700;letter-spacing:.08em}
+.account-name-row h2{color:#fff;margin:0;font-size:17px;font-weight:700;line-height:1.15;overflow-wrap:anywhere}
+.account-email-line{display:flex;align-items:center;gap:5px}
+.account-email-line #studentEmail{color:#fff;margin:0;font-size:12px;overflow-wrap:anywhere}
+.account-email-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:2px}
+
+.status{display:inline-flex;align-items:center;margin:0;padding:4px 11px;border-radius:999px;background:#fff2d8;color:#986400;font-size:11px;font-weight:600;white-space:nowrap}
+.status.approved{background:#48bb78;color:#fff}
+.account-signout{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:5px 11px;
+  border-radius:10px;
+  color:#fff;
+  font-size:11.5px;
+  border:1px solid rgba(255,255,255,.88);
+  background:rgba(255,255,255,.16);
+  backdrop-filter:blur(7px);
+  -webkit-backdrop-filter:blur(7px);
 }
 
-$("songListContainer")?.addEventListener("click",e=>{
-  const btn=e.target.closest("[data-play-song]");
-  if(!btn) return;
-  playSongAtIndex(Number(btn.dataset.playSong));
-});
-
-$("collectionStopBtn")?.addEventListener("click",()=>{
-  const a=$("studyAudio");
-  a.pause();
-  a.currentTime=0;
-  $("musicStatus").textContent="Stopped";
-  $("musicPlay").textContent="▶ Play music";
-  if($("collectionPlaybackState")) $("collectionPlaybackState").textContent="Stopped";
-  renderMusicCollection();
-});
-
-function semesterButtons(target, selected, callback){
- $(target).innerHTML=["All",1,2,3,4,5,6].map(v=>`<button class="tab ${String(v)===String(selected)?"active":""}" data-sem="${v}">${v==="All"?"All":"Semester "+v}</button>`).join("");
- $(target).querySelectorAll("button").forEach(b=>b.onclick=()=>callback(b.dataset.sem));
+/* Learning Journey Hero Overrides */
+.student-dashboard-hero .hero-shade{background:linear-gradient(90deg,rgba(12,30,54,.30),rgba(12,30,54,.06))}
+.student-dashboard-hero .hero-copy{
+  position:relative;
+  background:transparent;
+  padding:11px 14px 11px 22px;
+  margin:0;
+  border-radius:0;
 }
-async function readMaterials(){
- const snap=await getDocs(query(collection(db,"materials"),orderBy("createdAt","desc"),limit(200)));
- return snap.docs.map(d=>({id:d.id,...d.data()}));
+.student-dashboard-hero .hero-copy::before{
+  content:"";
+  position:absolute;
+  left:11px;
+  top:11px;
+  bottom:11px;
+  width:3.5px;
+  border-radius:4px;
+  background:linear-gradient(180deg,#a855f7,#6366f1);
 }
-function renderMaterialCards(target,items,semester,admin=false){
- const filtered=items.filter(m=>semester==="All"||String(m.semester)===String(semester));
- $(target).innerHTML=filtered.length?filtered.map(m=>`<article class="material-card"><h3>${safe(m.title)}</h3><p class="muted">Semester ${safe(m.semester)}</p><a href="${safe(m.url)}" target="_blank" rel="noopener">Open PDF ↗</a>${admin?` <button class="danger" data-delete-material="${safe(m.id)}">Delete</button>`:""}</article>`).join(""):'<div class="list-item">No study materials published for this semester yet.</div>';
-}
-async function renderStudent(profileData){
- profile=profileData;
- $("studentWelcome").textContent=profileData.name||"Student account";
- $("studentEmail").textContent=profileData.email||"";
- const approved=profileData.status==="approved";
- $("studentStatus").textContent=approved?"Approved":`Account ${profileData.status||"pending"}`;
- $("studentStatus").className="status "+(approved?"approved":"");
- showView("studentView");
- $("studentMaterials").innerHTML='<div class="list-item">Loading study materials…</div>';
- semesterButtons("studentSemesterTabs",studentSemester,v=>{
-   studentSemester=v;
-   if(window.__studentMaterials) renderMaterialCards("studentMaterials",window.__studentMaterials,studentSemester);
- });
- if(!approved){$("studentMaterials").innerHTML='<div class="list-item">Your account is awaiting approval.</div>';return;}
- try{
-   const materials=await readMaterials();
-   window.__studentMaterials=materials;
-   renderMaterialCards("studentMaterials",materials,studentSemester);
- }catch(ex){$("studentMaterials").innerHTML=`<div class="list-item">${safe(err(ex))}</div>`;}
-}
-async function renderAdmin(){
- showView("adminView");
- $("adminEmail").textContent=auth.currentUser?.email||"";
- const [users,presenceSnap,materials]=await Promise.all([
-   getDocs(query(collection(db,"users"),limit(500))),
-   getDocs(query(collection(db,"presence"),limit(500))),
-   readMaterials(),
-   loadWhatsappChannelSetting()
- ]);
- const students=users.docs.map(d=>({uid:d.id,...d.data()})).filter(u=>u.role==="student");
- cachedStudents=students;
- const pending=students.filter(s=>s.status==="pending"),approved=students.filter(s=>s.status==="approved"),rejected=students.filter(s=>s.status==="rejected");
- $("studentCounts").textContent=`Pending: ${pending.length}  ·  Approved: ${approved.length}  ·  Rejected: ${rejected.length}`;
- const shown=students.filter(s=>s.status===selectedStudentStatus);
- $("studentList").innerHTML=shown.length?shown.map(s=>`<div class="list-item"><div><strong>${safe(s.name)}</strong><p>${safe(s.email)}</p><p>UID: ${safe(s.uid)}</p></div><div class="actions">${s.status==="pending"?`<button class="approve" data-review="${safe(s.uid)}" data-status="approved">Approve</button><button class="danger" data-review="${safe(s.uid)}" data-status="rejected">Reject</button>`:""}<details class="student-menu"><summary aria-label="Student options">⋮</summary><div class="student-menu-items"><button type="button" data-student-info="${safe(s.uid)}">Information</button><button type="button" data-student-edit="${safe(s.uid)}">Edit details</button>${s.status!=="pending"?`<button type="button" data-review="${safe(s.uid)}" data-status="pending">Move to Pending</button>`:""}<button type="button" class="menu-delete" data-student-delete="${safe(s.uid)}">Delete profile</button></div></details></div></div>`).join(""):'<div class="list-item">No students in this category.</div>';
- const presenceMap=new Map(presenceSnap.docs.map(d=>[d.id,d.data()]));
- const onlineNow=approved.filter(s=>isOnline(presenceMap.get(s.uid))).length;
- $("presenceTotal").textContent=String(approved.length);
- $("presenceOnline").textContent=String(onlineNow);
- $("presenceOffline").textContent=String(Math.max(0,approved.length-onlineNow));
- const draw=()=>{semesterButtons("adminSemesterTabs",adminSemester,v=>{adminSemester=v;draw();});renderMaterialCards("adminMaterialCards",materials,adminSemester,true);};
- draw();
- $("adminMaterials").innerHTML=materials.length?materials.map(m=>`<div class="list-item"><div><strong>${safe(m.title)}</strong><p>Semester ${safe(m.semester)}</p></div><div class="actions"><a href="${safe(m.url)}" target="_blank" rel="noopener">Open PDF</a><button class="danger" data-delete-material="${safe(m.id)}">Delete</button></div></div>`).join(""):'<div class="list-item">No materials added yet.</div>';
- showView("adminView");
-}
-async function recordLogin(user){
- await addDoc(collection(db,"loginHistory"),{uid:user.uid,email:user.email||"",at:serverTimestamp()});
+.student-dashboard-hero .hero-copy,
+.student-dashboard-hero .hero-copy .eyebrow,
+.student-dashboard-hero .hero-copy h2,
+.student-dashboard-hero .hero-copy p{
+  color:#fff!important;
+  text-shadow:0 1px 8px rgba(0,0,0,.32)!important;
 }
 
-async function updatePresence(user, studentProfile=profile){
- await setDoc(doc(db,"presence",user.uid),{uid:user.uid,name:studentProfile?.name||"Student",email:user.email||"",lastSeen:serverTimestamp()},{merge:true});
+/* Section Icon Headings */
+.section-icon-heading{display:flex;align-items:center;gap:7px;margin-top:1px}
+.section-icon-heading h2{margin:0;font-size:16px;font-weight:700;color:#112340}
+
+/* Semester Tabs & Materials */
+.semester-tabs,.status-tabs{display:flex;gap:5px;flex-wrap:wrap;margin:7px 0}
+.tab{border:1px solid rgba(25,55,95,.14);background:rgba(255,255,255,.72);color:#1f3554;border-radius:10px;padding:5px 10px;font-size:11.5px;font-weight:600;cursor:pointer}
+.tab.active{background:#0d4fd0;color:#fff;border-color:#0d4fd0}
+.material-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:6px}
+.material-grid > .list-item:only-child{
+  padding:8px 11px 8px 34px;
+  border-radius:11px;
+  background:rgba(255,255,255,.68) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230d4fd0' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z'/%3E%3Cpath d='M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z'/%3E%3C/svg%3E") 11px center no-repeat;
+  border:1px solid rgba(25,55,95,.1);
+  color:#1f3554;
+  font-size:12px;
 }
-function onPresenceVisible(){if(document.visibilityState==="visible"&&auth.currentUser&&!isAdmin(auth.currentUser))updatePresence(auth.currentUser,profile).catch(console.warn);}
-function startPresence(user, studentProfile){
- stopPresence(); profile=studentProfile; updatePresence(user,studentProfile).catch(console.warn);
- presenceTimer=setInterval(()=>updatePresence(user,studentProfile).catch(console.warn),30000);
- document.addEventListener("visibilitychange",onPresenceVisible);
+.material-card,.list-item{border:1px solid #dce6f4;border-radius:11px;padding:9px 11px;background:rgba(255,255,255,.88)}
+.material-card h3{margin:0 0 2px;font-size:13px}
+.material-card a{color:#0757c8;text-decoration:none;font-weight:600;font-size:12px}
+
+/* Password Form */
+.inline-form,.material-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.inline-form label,.material-form label{margin:0;font-size:11.5px}
+.pwd-input-box{position:relative;display:block;margin-top:3px}
+.pwd-input-box input{margin-top:0!important;padding:7px 34px 7px 10px!important;font-size:12.5px!important;border-radius:9px!important}
+.pwd-eye-btn{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;color:#4a607a;padding:2px;display:inline-flex;align-items:center;cursor:pointer}
+.wide{grid-column:1/-1}
+
+.list{display:grid;gap:10px;margin-top:14px}
+.list-item{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.list-item p{margin:4px 0;color:#7183a0;font-size:13px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.danger{background:#c8102e;color:#fff;border:0;border-radius:8px;padding:10px 13px;cursor:pointer}
+.approve{background:#0b8a55;color:#fff;border:0;border-radius:8px;padding:10px 13px;cursor:pointer}
+hr{border:0;border-top:1px solid #e5ecf6;margin:22px 0}
+footer{text-align:center;color:rgba(255,255,255,.88);padding:12px 0 20px;font-size:12px}
+
+/* ==========================================================================
+   SINGLE-SCREEN NO-SCROLL MOBILE DASHBOARD (When #studentView is active)
+   ========================================================================== */
+body:not(.auth-mode):has(#studentView:not(.hidden)){
+  height:100dvh;
+  max-height:100dvh;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  background-attachment:scroll;
 }
-function stopPresence(){
- if(presenceTimer){clearInterval(presenceTimer);presenceTimer=null;}
- document.removeEventListener("visibilitychange",onPresenceVisible);
+body:not(.auth-mode):has(#studentView:not(.hidden)) .wrap{
+  flex:1 1 auto;
+  min-height:0;
+  width:100%;
+  max-width:600px;
+  margin:0 auto;
+  padding:4px 10px 8px;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
 }
-function isOnline(p){const t=p?.lastSeen?.toDate?.()?.getTime?.();return !!t&&(Date.now()-t)<ONLINE_WINDOW_MS;}
-async function showPresenceList(which){
- $("presenceDetail").classList.remove("hidden");$("studentHistoryPanel").classList.add("hidden");
- const list=$("presenceDetailList");list.innerHTML='<div class="list-item">Loading students…</div>';
- try{
-  const [us,ps]=await Promise.all([getDocs(query(collection(db,"users"),limit(500))),getDocs(query(collection(db,"presence"),limit(500)))]);
-  cachedStudents=us.docs.map(d=>({uid:d.id,...d.data()})).filter(s=>s.role==="student"&&s.status==="approved");
-  const pm=new Map(ps.docs.map(d=>[d.id,d.data()]));
-  const arr=which==="all"?cachedStudents:cachedStudents.filter(s=>isOnline(pm.get(s.uid))===(which==="online"));
-  $("presenceDetailTitle").textContent=`${which==="all"?"All approved":which==="online"?"Online":"Offline"} students (${arr.length})`;
-  list.innerHTML=arr.length?arr.map(s=>`<button class="student-presence-row" data-student-history="${safe(s.uid)}"><span><strong>${safe(s.name||"Student")}</strong><small>${safe(s.phone||s.email||"")}</small></span><span class="presence-dot ${isOnline(pm.get(s.uid))?"online":"offline"}">${isOnline(pm.get(s.uid))?"Online":"Offline"} · View history →</span></button>`).join(""):'<div class="list-item">No students in this category.</div>';
- }catch(e){list.innerHTML=`<div class="list-item">${safe(err(e))}</div>`;}
+body:not(.auth-mode):has(#studentView:not(.hidden)) #studentView{
+  flex:1 1 auto;
+  min-height:0;
+  display:grid;
+  grid-template-rows:auto auto auto minmax(0,1fr) auto;
+  gap:6px;
+  overflow:hidden;
 }
-async function showStudentHistory(uid){
- $("presenceDetail").classList.add("hidden");$("studentHistoryPanel").classList.remove("hidden");
- const s=cachedStudents.find(x=>x.uid===uid);$("studentHistoryTitle").textContent=`Login history: ${s?.name||"Student"}`;
- const list=$("studentHistoryList");list.innerHTML='<div class="list-item">Loading the latest 20 records…</div>';
- try{
-  const snap=await getDocs(query(collection(db,"loginHistory"),where("uid","==",uid)));
-  const records=snap.docs.map(d=>d.data()).sort((a,b)=>(b.at?.toMillis?.()||0)-(a.at?.toMillis?.()||0)).slice(0,20);
-  list.innerHTML=records.map((x,i)=>{const dt=x.at?.toDate?.().toLocaleString()||"Time unavailable";return `<div class="history-row"><span class="history-number">${i+1}</span><div><strong>${safe(dt)}</strong><small>${safe(x.email||s?.email||"")}</small></div></div>`;}).join("")||'<div class="list-item">No login history recorded for this student yet.</div>';
- }catch(e){list.innerHTML=`<div class="list-item">${safe(err(e))}</div>`;}
+body:not(.auth-mode):has(#studentView:not(.hidden)) .card,
+body:not(.auth-mode):has(#studentView:not(.hidden)) .student-welcome-image,
+body:not(.auth-mode):has(#studentView:not(.hidden)) .hero{
+  margin:0;
+  border-radius:18px;
 }
-$("showRegister").onclick=()=>showForm("registerForm");$("showLogin").onclick=()=>showForm("loginForm");$("forgotLink").onclick=()=>showForm("forgotForm");$("forgotBack").onclick=()=>showForm("loginForm");
-$("showPassword").onchange=e=>$("loginPassword").type=e.target.checked?"text":"password";
+body:not(.auth-mode):has(#studentView:not(.hidden)) .account-background{padding:8px 11px}
+body:not(.auth-mode):has(#studentView:not(.hidden)) .account-avatar{width:42px;height:42px}
+body:not(.auth-mode):has(#studentView:not(.hidden)) .account-avatar svg{width:22px;height:22px}
+body:not(.auth-mode):has(#studentView:not(.hidden)) .account-name-row h2{font-size:15.5px}
+body:not(.auth-mode):has(#studentView:not(.hidden)) .account-email-line #studentEmail{font-size:11px}
+body:not(.auth-mode):has(#studentView:not(.hidden)) .status{padding:3px 9px;font-size:10.5px}
+body:not(.auth-mode):has(#studentView:not(.hidden)) .account-signout{padding:4px 9px;font-size:11px}
 
-$("registerForm").addEventListener("submit",async e=>{
- e.preventDefault();const name=$("regName").value.trim(),email=$("regEmail").value.trim().toLowerCase(),password=$("regPassword").value;
- if(password!==$("regConfirm").value)return notice("Passwords do not match.",true);
- try{
-  const c=await createUserWithEmailAndPassword(auth,email,password);
-  await setDoc(doc(db,"users",c.user.uid),{name,email,role:"student",status:"pending",createdAt:serverTimestamp()});
-  await signOut(auth);e.target.reset();showForm("loginForm");notice("Registration submitted. Please wait for administrator approval.");
- }catch(ex){notice(err(ex),true);}
-});
-$("loginForm").addEventListener("submit",async e=>{
- e.preventDefault();
- const submitButton=e.submitter||$("loginForm").querySelector('button[type="submit"]');
- if(submitButton?.disabled) return;
- if(submitButton){submitButton.disabled=true;submitButton.textContent="Signing in…";}
- try{
-  const email=$("loginEmail").value.trim().toLowerCase();
-  const c=await signInWithEmailAndPassword(auth,email,$("loginPassword").value);
-  recordLogin(c.user).catch(ex=>console.warn("Login history could not be saved:",ex));
- }catch(ex){notice(err(ex),true);}
- finally{if(submitButton){submitButton.disabled=false;submitButton.textContent="Sign In";}}
-});
-$("forgotForm").addEventListener("submit",async e=>{
- e.preventDefault();try{
-  const email=$("forgotEmail").value.trim().toLowerCase();
-  await sendPasswordResetEmail(auth,email);
-  e.target.reset();showForm("loginForm");notice("Password-reset link sent. Check your inbox and spam folder.");
- }catch(ex){notice(err(ex),true);}
-});
-$("studentLogout").onclick=async()=>{await signOut(auth);profile=null;showView("authView");showForm("loginForm");};
-$("adminLogout").onclick=$("studentLogout").onclick;
-$("refreshAdmin").onclick=async()=>{try{await renderAdmin();notice("Student list refreshed.");}catch(e){notice(err(e),true);}};
-document.querySelectorAll(".status-tabs .tab").forEach(b=>b.onclick=async()=>{selectedStudentStatus=b.dataset.status;document.querySelectorAll(".status-tabs .tab").forEach(x=>x.classList.toggle("active",x===b));await renderAdmin();});
-$("studentList").addEventListener("click",async e=>{
- const b=e.target.closest("[data-review]");if(!b||!isAdmin(auth.currentUser))return;
- try{await setDoc(doc(db,"users",b.dataset.review),{status:b.dataset.status,reviewedAt:serverTimestamp()},{merge:true});await renderAdmin();notice(`Student ${b.dataset.status}.`);}catch(ex){notice(err(ex),true);}
-});
+body:not(.auth-mode):has(#studentView:not(.hidden)) .music-card{padding:8px 11px;gap:10px}
+body:not(.auth-mode):has(#studentView:not(.hidden)) .music-cover{width:48px;height:48px;border-radius:10px}
+body:not(.auth-mode):has(#studentView:not(.hidden)) .music-info h2{font-size:13.5px}
+body:not(.auth-mode):has(#studentView:not(.hidden)) .music-info p{font-size:10.5px;margin-bottom:4px}
+body:not(.auth-mode):has(#studentView:not(.hidden)) .soft-button{padding:4px 9px;font-size:11px}
+body:not(.auth-mode):has(#studentView:not(.hidden)) #musicStatus{font-size:10px;display:inline-block;margin-top:2px}
 
-let editingStudent = null;
-function closeStudentDialog(){ $("studentManageDialog").close(); editingStudent=null; }
-$("closeManageDialog").onclick=closeStudentDialog;
+body:not(.auth-mode):has(#studentView:not(.hidden)) .student-dashboard-hero{height:auto;min-height:0;aspect-ratio:auto}
+body:not(.auth-mode):has(#studentView:not(.hidden)) .student-dashboard-hero .hero-copy{padding:8px 12px 8px 19px}
+body:not(.auth-mode):has(#studentView:not(.hidden)) .student-dashboard-hero .hero-copy::before{left:9px;top:8px;bottom:8px;width:3px}
+body:not(.auth-mode):has(#studentView:not(.hidden)) .student-dashboard-hero h2{font-size:17px;margin:2px 0}
+body:not(.auth-mode):has(#studentView:not(.hidden)) .student-dashboard-hero p{font-size:11px;line-height:1.25;margin:1px 0}
+body:not(.auth-mode):has(#studentView:not(.hidden)) .student-dashboard-hero .hero-sub{display:none}
 
-$("studentList").addEventListener("click", async e=>{
-  const info=e.target.closest("[data-student-info]");
-  const edit=e.target.closest("[data-student-edit]");
-  if(!isAdmin(auth.currentUser)) return;
-  const uid=info?.dataset.studentInfo||edit?.dataset.studentEdit;
-  if(!uid) return;
-  const student=cachedStudents.find(x=>x.uid===uid);
-  if(!student) return notice("Student record not found. Refresh and try again.",true);
-
-  if(info){
-    $("manageDialogTitle").textContent="Student information";
-    $("manageStudentName").value=student.name||"";
-    $("manageStudentEmail").value=student.email||"";
-    $("manageStudentStatus").value=student.status||"pending";
-    $("manageStudentUid").textContent="UID: "+student.uid;
-    $("studentManageForm").querySelectorAll("input,select").forEach(x=>x.disabled=true);
-    $("saveStudentDetails").classList.add("hidden");
-    $("studentManageDialog").showModal();
-  } else if(edit){
-    editingStudent=student;
-    $("manageDialogTitle").textContent="Edit student details";
-    $("manageStudentName").value=student.name||"";
-    $("manageStudentEmail").value=student.email||"";
-    $("manageStudentStatus").value=student.status||"pending";
-    $("manageStudentUid").textContent="UID: "+student.uid;
-    $("studentManageForm").querySelectorAll("input,select").forEach(x=>x.disabled=false);
-    $("saveStudentDetails").classList.remove("hidden");
-    $("studentManageDialog").showModal();
-  }
-});
-
-$("studentList").addEventListener("click", async e=>{
-  const del=e.target.closest("[data-student-delete]");
-  if(!del||!isAdmin(auth.currentUser)) return;
-  const uid=del.dataset.studentDelete;
-  const student=cachedStudents.find(x=>x.uid===uid);
-  if(!student) return notice("Student record not found. Refresh and try again.",true);
-  const confirmed=confirm(`Delete the Firestore profile for ${student.name||student.email}? This also removes their presence and login-history records. Their Firebase Authentication sign-in account will remain; deleting another user's Auth account requires a paid-plan backend.`);
-  if(!confirmed) return;
-  try{
-    const [presenceSnap,historySnap]=await Promise.all([
-      getDocs(query(collection(db,"presence"),where("uid","==",uid))),
-      getDocs(query(collection(db,"loginHistory"),where("uid","==",uid)))
-    ]);
-    const cleanup=[...presenceSnap.docs,...historySnap.docs];
-    for(const item of cleanup) await deleteDoc(item.ref);
-    await deleteDoc(doc(db,"users",uid));
-    await renderAdmin();
-    notice("Student profile and associated activity records deleted. Authentication account remains.");
-  }catch(ex){notice(err(ex),true);}
-});
-
-$("studentManageForm").addEventListener("submit",async e=>{
-  e.preventDefault();
-  if(!editingStudent||!isAdmin(auth.currentUser)) return;
-  const payload={
-    uid:editingStudent.uid,
-    name:$("manageStudentName").value.trim(),
-    email:$("manageStudentEmail").value.trim().toLowerCase(),
-    status:$("manageStudentStatus").value
-  };
-  if(!payload.name) return notice("Enter a valid student name.",true);
-  try{
-    await setDoc(doc(db,"users",editingStudent.uid),{name:payload.name,status:payload.status},{merge:true});
-    closeStudentDialog();
-    await renderAdmin();
-    notice("Student details updated.");
-  }catch(ex){notice(err(ex),true);}
-});
-
-$("addMaterialForm").addEventListener("submit",async e=>{
- e.preventDefault();if(!isAdmin(auth.currentUser))return;
- try{await addDoc(collection(db,"materials"),{title:$("materialTitle").value.trim(),semester:Number($("materialSemester").value),url:$("materialUrl").value.trim(),createdAt:serverTimestamp(),createdBy:auth.currentUser.uid});e.target.reset();await renderAdmin();notice("PDF added to the study library.");}catch(ex){notice(err(ex),true);}
-});
-document.addEventListener("click",async e=>{
- const b=e.target.closest("[data-delete-material]");if(!b||!isAdmin(auth.currentUser))return;
- if(!confirm("Delete this study material?"))return;
- try{await deleteDoc(doc(db,"materials",b.dataset.deleteMaterial));await renderAdmin();notice("Material deleted.");}catch(ex){notice(err(ex),true);}
-});
-$("changePasswordForm").addEventListener("submit",async e=>{
- e.preventDefault();const p=$("newPassword").value;if(p!==$("confirmNewPassword").value)return notice("Passwords do not match.",true);
- try{await updatePassword(auth.currentUser,p);e.target.reset();notice("Password updated successfully.");}catch(ex){notice(ex.code==="auth/requires-recent-login"?"Please sign out and sign in again before changing your password.":err(ex),true);}
-});
-$("presenceTotalCard").onclick=()=>showPresenceList("all");
-$("presenceOnlineCard").onclick=()=>showPresenceList("online");
-$("presenceOfflineCard").onclick=()=>showPresenceList("offline");
-$("presenceDetailList").addEventListener("click",e=>{const b=e.target.closest("[data-student-history]");if(b)showStudentHistory(b.dataset.studentHistory);});
-$("backToPresence").onclick=()=>{$("studentHistoryPanel").classList.add("hidden");$("presenceDetail").classList.remove("hidden");};
-$("backToPresenceDashboard").onclick=()=>{$("presenceDetail").classList.add("hidden");$("studentHistoryPanel").classList.add("hidden");};
-$("musicPlay").onclick=async()=>{const a=$("studyAudio");if(a.paused){try{await a.play();syncMusicUI();}catch(e){notice("Audio could not play. Check the supplied audio file.",true);}}else{a.pause();syncMusicUI();}};
-$("musicStop").onclick=()=>{$("studyAudio").pause();$("studyAudio").currentTime=0;$("musicStatus").textContent="Stopped";$("musicPlay").textContent="▶ Play music";renderMusicCollection();};
-$("studyAudio").addEventListener("ended",()=>{$("musicStatus").textContent="Finished";$("musicPlay").textContent="▶ Play music";renderMusicCollection();});
-
-// ---------------- Ask the Admin: real-time student/admin messaging ----------------
-let chatUnsubMessages = null, chatUnsubConversations = null, activeChatUid = null;
-let chatIsOpen = false, studentChatInThread = false;
-let adminUnreadListeners = new Map(), adminUnreadCounts = new Map();
-let adminConversationRows = [], studentUnreadCount = 0;
-
-function updateFloatingUnreadBadge(count){
- const safeCount=Math.max(0,Number(count)||0);
- const text=safeCount>99?"99+":String(safeCount);
- [$("chatUnreadBadge"),$("headerUnreadBadge")].forEach(badge=>{
-  if(!badge) return;
-  if(safeCount>0){
-   badge.textContent=text;
-   badge.classList.remove("hidden");
-  }else{
-   badge.textContent="";
-   badge.classList.add("hidden");
-  }
- });
+body:not(.auth-mode):has(#studentView:not(.hidden)) .library-card{
+  padding:9px 11px;
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+  overflow:hidden;
+}
+body:not(.auth-mode):has(#studentView:not(.hidden)) .library-card > p.muted{font-size:11px;margin:1px 0 4px}
+body:not(.auth-mode):has(#studentView:not(.hidden)) .semester-tabs{gap:4px;margin:2px 0 5px}
+body:not(.auth-mode):has(#studentView:not(.hidden)) .tab{padding:4px 8px;font-size:10.5px;border-radius:8px}
+body:not(.auth-mode):has(#studentView:not(.hidden)) #studentMaterials{
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  align-content:start;
 }
 
-function recalculateAdminTotalUnread(){
- let total=0;
- adminUnreadCounts.forEach(c=>{total+=c;});
- updateFloatingUnreadBadge(total);
+body:not(.auth-mode):has(#studentView:not(.hidden)) .password-card{padding:9px 11px}
+body:not(.auth-mode):has(#studentView:not(.hidden)) .password-card > p.muted{font-size:10.5px;margin:1px 0 5px}
+body:not(.auth-mode):has(#studentView:not(.hidden)) .password-card .inline-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+body:not(.auth-mode):has(#studentView:not(.hidden)) .password-card .inline-form label{font-size:10.5px}
+body:not(.auth-mode):has(#studentView:not(.hidden)) .password-card .pwd-input-box input{padding:5px 28px 5px 8px!important;font-size:11.5px!important}
+body:not(.auth-mode):has(#studentView:not(.hidden)) .password-card button.primary{padding:7px 10px;font-size:12px;border-radius:10px}
+body:not(.auth-mode):has(#studentView:not(.hidden)) footer{display:none}
+
+@media(max-width:650px){
+  .auth-card{padding:20px 18px}
+  #adminView .section-head{align-items:flex-start;flex-direction:column}
+  #adminView .material-form{grid-template-columns:1fr}
+  #adminView .wide{grid-column:auto}
+  #adminView .list-item{align-items:flex-start;flex-direction:column}
 }
 
-function stopAdminUnreadListeners(){
- adminUnreadListeners.forEach(unsub=>{try{unsub();}catch(_){}});
- adminUnreadListeners.clear();
- adminUnreadCounts.clear();
- updateFloatingUnreadBadge(0);
+/* Live student presence and individual history */
+.presence-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}
+.presence-stat{display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;padding:18px;border:1px solid #dce6f4;border-radius:13px;background:#f8fbff;color:#31527f;cursor:pointer;min-height:112px}
+.presence-stat strong{font-size:28px;color:#0757b8;line-height:1.2}.presence-stat small,.presence-stat span{font-size:12px;color:#7183a0}
+.presence-stat.online-stat{border:2px solid #16885b;background:#f0fbf5}
+.student-presence-row{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 17px;border:1px solid #dce6f4;border-radius:12px;background:#fff;text-align:left;cursor:pointer;color:#1c2d49}
+.student-presence-row:hover{background:#f6f9ff;border-color:#9bb8e6}
+.student-presence-row small,.history-row small{display:block;color:#7183a0;font-size:13px;margin-top:3px}
+.presence-dot{font-size:12px;font-weight:700;border-radius:20px;padding:6px 10px;white-space:nowrap}
+.presence-dot.online{background:#e4f8ed;color:#087b4d}.presence-dot.offline{background:#edf0f5;color:#667085}
+.history-row{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid #dce6f4;border-radius:11px;background:#fbfdff}
+.history-number{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:#e9effc;color:#1454bb;font-weight:700}
+@media(max-width:650px){.presence-stats{grid-template-columns:1fr}.student-presence-row{align-items:flex-start;flex-direction:column}}
+
+/* Student three-dot management menu (Preserved intact) */
+.student-menu{position:relative;flex:none}
+.student-menu summary{list-style:none;cursor:pointer;width:38px;height:38px;display:grid;place-items:center;border-radius:9px;background:#edf3ff;color:#174b91;font-size:25px;font-weight:700}
+.student-menu summary::-webkit-details-marker{display:none}
+.student-menu[open] summary{background:#dce9ff}
+.student-menu-items{position:absolute;right:0;top:43px;z-index:20;min-width:185px;padding:6px;background:#fff;border:1px solid #dbe5f4;border-radius:11px;box-shadow:0 12px 30px rgba(18,44,83,.18);display:grid;gap:3px}
+.student-menu-items button{border:0;background:transparent;text-align:left;padding:10px 12px;border-radius:7px;color:#244365;cursor:pointer}
+.student-menu-items button:hover{background:#edf3ff}
+.student-menu-items .menu-delete{color:#b42332}
+.manage-dialog{width:min(92vw,520px);border:0;border-radius:16px;padding:24px;box-shadow:0 24px 70px rgba(0,0,0,.25);color:#1c2d49}
+.manage-dialog::backdrop{background:rgba(8,25,48,.55)}
+.manage-dialog form>label{display:block;margin:14px 0;color:#385477}
+.manage-dialog input,.manage-dialog select{display:block;width:100%;margin-top:6px;padding:12px;border:1px solid #cdd9eb;border-radius:9px;font-size:15px}
+.dialog-actions{display:flex;justify-content:flex-end;margin-top:20px}
+@media(max-width:650px){.student-menu-items{right:0}.manage-dialog{padding:18px}}
+
+/* Full-screen nature backdrop for login, registration and password recovery */
+body.auth-mode{background:#081c35;min-height:100dvh}
+body.auth-mode .mobile-top-spacer,body.auth-mode .topbar,body.auth-mode .hero,body.auth-mode .music-card{display:none!important}
+body.auth-mode .wrap{max-width:none;margin:0;padding:0}
+body.auth-mode #authView{min-height:100dvh;padding:28px 16px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(4,17,38,.12),rgba(4,17,38,.30)),url("assets/student-dashboard-background.png?v=2") center center/cover fixed}
+body.auth-mode .auth-card{width:min(100%,440px);padding:26px 24px;background:rgba(255,255,255,.88);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.72);border-radius:24px;box-shadow:0 24px 70px rgba(0,0,0,.28)}
+body.auth-mode .auth-card h2{color:#17246b}
+body.auth-mode .auth-card input{background:rgba(255,255,255,.94);border:1px solid #d6dced;border-radius:12px}
+body.auth-mode .primary{background:linear-gradient(100deg,#5365ff,#3428e8);border-radius:999px;box-shadow:0 7px 18px rgba(61,67,225,.24);font-weight:700}
+body.auth-mode .text-button{font-weight:700}
+@media(max-width:650px){body.auth-mode #authView{padding:20px 14px;background-attachment:scroll}body.auth-mode .auth-card{padding:22px 18px}}
+
+/* Niru Study Notes: floating private messaging interface (Preserved intact) */
+.chat-launcher {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 10000;
+  width: 60px;
+  height: 60px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #1769e0, #083e9e);
+  color: #fff;
+  font-size: 29px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(8, 62, 117, .32);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.chat-launcher:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(8, 62, 117, .38); }
+.chat-launcher-open { display: none !important; }
+.chat-unread-badge {
+  position: absolute;
+  top: -4px;
+  right: -3px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: #1769e0;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: 0 3px 8px rgba(8, 62, 117, .35);
+}
+.chat-panel {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 9999;
+  width: min(390px, calc(100vw - 28px));
+  height: min(590px, calc(100dvh - 48px));
+  min-height: 350px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #d6e2f2;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 18px 55px rgba(12, 36, 70, .25);
+}
+.chat-header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  background: #083e75;
+  color: #fff;
+}
+.chat-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.chat-header-left > div {
+  min-width: 0;
+}
+.chat-header strong { display: block; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-header small { display: block; margin-top: 2px; color: #d7e7ff; font-size: 12px; }
+.chat-header button {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border: 0;
+  border-radius: 9px;
+  background: rgba(255,255,255,.14);
+  color: #fff;
+  font-size: 25px;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.chat-header button:hover {
+  background: rgba(255,255,255,.24);
+}
+#chatBackBtn {
+  font-size: 19px;
+  font-weight: 700;
+}
+.chat-conversation-list {
+  flex: none;
+  max-height: 155px;
+  overflow-y: auto;
+  padding: 9px;
+  border-bottom: 1px solid #e6edf7;
+  background: #f8fbff;
+}
+.chat-conversation-list.full-list {
+  flex: 1 1 auto;
+  max-height: none;
+  border-bottom: 0;
+  padding: 12px;
+}
+.chat-conversation {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 8px;
+  padding: 13px 14px;
+  border: 1px solid #e0e8f4;
+  border-radius: 11px;
+  background: #fff;
+  color: #1c2d49;
+  text-align: left;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease;
+}
+.chat-conversation:hover {
+  border-color: #8ab2ec;
+  background: #f3f8ff;
+}
+.chat-conversation:last-child { margin-bottom: 0; }
+.chat-conversation.active { border-color: #4c83df; background: #edf4ff; }
+.chat-conversation strong { display: block; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-item-unread {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #e8f1ff;
+  color: #0b4fb8;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.chat-blue-dot {
+  font-size: 10px;
+  line-height: 1;
+}
+.chat-messages {
+  flex: 1 1 auto;
+  min-height: 90px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  padding: 16px 13px;
+  background: #f4f7fc;
+}
+.chat-empty { margin: auto; padding: 16px; color: #7183a0; font-size: 13px; text-align: center; }
+.chat-bubble {
+  max-width: 84%;
+  padding: 10px 12px 7px;
+  border: 1px solid #e0e8f3;
+  border-radius: 14px;
+  background: #fff;
+  color: #20334f;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  box-shadow: 0 2px 5px rgba(20, 45, 80, .04);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.chat-bubble.mine { align-self: flex-end; border-color: #c9dcff; border-bottom-right-radius: 4px; background: #e5efff; }
+.chat-bubble.theirs { align-self: flex-start; border-bottom-left-radius: 4px; }
+.chat-bubble small { display: block; margin-top: 5px; color: #7183a0; font-size: 10px; text-align: right; }
+.chat-ticks { margin-left: 4px; color: #8492a8; letter-spacing: -2px; }
+.chat-ticks.read { color: #1675df; }
+.chat-composer {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 11px;
+  border-top: 1px solid #e3eaf4;
+  background: #fff;
+}
+.chat-composer textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 43px;
+  max-height: 110px;
+  resize: vertical;
+  padding: 11px 12px;
+  border: 1px solid #cdd9eb;
+  border-radius: 11px;
+  outline: none;
+  color: #1c2d49;
+  background: #fbfdff;
+  font: inherit;
+  font-size: 14px;
+}
+.chat-composer textarea:focus { border-color: #3979d8; box-shadow: 0 0 0 3px rgba(57,121,216,.12); }
+.chat-composer button {
+  flex: none;
+  min-height: 43px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 10px;
+  background: #0d4fd0;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+.chat-composer button:disabled { opacity: .6; cursor: wait; }
+.chat-note { flex: none; margin: 0; padding: 8px 12px 10px; background: #fff; color: #7183a0; font-size: 11px; line-height: 1.4; text-align: center; }
+@media (max-width: 650px) {
+  .chat-launcher { right: 16px; bottom: 16px; width: 56px; height: 56px; }
+  .chat-panel { right: 10px; bottom: 10px; width: calc(100vw - 20px); height: min( min(650px, calc(100dvh - 20px)), 88dvh); border-radius: 16px; }
 }
 
-function renderAdminConversationList(){
- const listEl=$("chatConversationList");
- if(!listEl) return;
- listEl.innerHTML=adminConversationRows.length?adminConversationRows.map(c=>{
-  const unread=adminUnreadCounts.get(c.id)||0;
-  const badgeHtml=unread>0?`<span class="chat-item-unread" aria-label="${unread} unread messages"><span class="chat-blue-dot">🔵</span> ${unread}</span>`:"";
-  return `<button type="button" class="chat-conversation ${activeChatUid===c.id?"active":""}" data-chat-uid="${safe(c.id)}"><strong>${safe(c.studentName||c.studentEmail||"Student")}</strong>${badgeHtml}</button>`;
- }).join(""):'<p class="chat-empty">No student messages yet.</p>';
-}
-
-function renderStudentEntryList(){
- const listEl=$("chatConversationList");
- if(!listEl) return;
- const badgeHtml=studentUnreadCount>0?`<span class="chat-item-unread" aria-label="${studentUnreadCount} unread messages"><span class="chat-blue-dot">🔵</span> ${studentUnreadCount}</span>`:"";
- listEl.innerHTML=`<button type="button" class="chat-conversation" data-open-admin-thread="1"><strong>Admin</strong>${badgeHtml}</button>`;
-}
-
-function syncAdminUnreadWatchers(rows){
- const activeIds=new Set(rows.map(r=>r.id));
- for(const [uid,unsub] of adminUnreadListeners.entries()){
-  if(!activeIds.has(uid)){
-   try{unsub();}catch(_){}
-   adminUnreadListeners.delete(uid);
-   adminUnreadCounts.delete(uid);
-  }
- }
- for(const row of rows){
-  const uid=row.id;
-  if(adminUnreadListeners.has(uid)) continue;
-  const qUnread=query(
-   collection(db,"conversations",uid,"messages"),
-   where("senderRole","==","student"),
-   where("readByAdmin","==",false)
-  );
-  const unsub=onSnapshot(qUnread,snap=>{
-   const adminUid=auth.currentUser?.uid;
-   let count=0;
-   snap.docs.forEach(d=>{
-    const m=d.data();
-    if(Array.isArray(m.hiddenFor)&&adminUid&&m.hiddenFor.includes(adminUid)) return;
-    count++;
-   });
-   adminUnreadCounts.set(uid,count);
-   recalculateAdminTotalUnread();
-   renderAdminConversationList();
-  },errSnap=>console.warn("Unread listener error:",errSnap));
-  adminUnreadListeners.set(uid,unsub);
- }
- recalculateAdminTotalUnread();
-}
-
-function ensureChatUI(){
- if(document.getElementById("chatLauncher")) return;
- document.body.insertAdjacentHTML("beforeend", `
-  <button id="chatLauncher" class="chat-launcher hidden" type="button" aria-label="Open messages">✉<span id="chatUnreadBadge" class="chat-unread-badge hidden"></span></button>
-  <section id="chatPanel" class="chat-panel hidden" aria-label="Messages">
-   <header class="chat-header">
-    <div class="chat-header-left">
-     <button id="chatBackBtn" class="hidden" type="button" aria-label="Back">←</button>
-     <div><strong id="chatHeading">Ask the Admin</strong><small id="chatSubheading">Send a message</small></div>
-    </div>
-    <div class="chat-header-actions"><button id="chatMenuBtn" type="button" aria-label="Chat options">⋮</button><button id="chatClose" type="button" aria-label="Close messages">×</button></div>
-   </header>
-   <div id="chatHeaderMenu" class="chat-header-menu hidden"><button type="button" data-chat-action="clear">Clear chat for me</button></div>
-   <div id="chatConversationList" class="chat-conversation-list hidden"></div>
-   <div id="chatMessages" class="chat-messages"><p class="chat-empty">Loading messages…</p></div>
-   <form id="chatComposer" class="chat-composer"><textarea id="chatInput" rows="2" maxlength="2000" placeholder="Write your message…" required></textarea><button id="chatSend" type="submit">Send</button></form>
-   <p id="chatNote" class="chat-note">Note: Admin will see your message only when they open the app. Please don't worry if you don't receive an immediate reply. Thank you for your patience!</p>
-  </section>`);
- $("chatLauncher").onclick=()=>toggleChat(true);
- $("chatClose").onclick=()=>toggleChat(false);
- $("chatBackBtn").onclick=()=>{
-  if(isAdmin(auth.currentUser)) showAdminStudentListView();
-  else showStudentEntryView();
- };
- $("chatMenuBtn").onclick=()=> $("chatHeaderMenu").classList.toggle("hidden");
- $("chatHeaderMenu").addEventListener("click",async e=>{
-  const action=e.target.closest("[data-chat-action]")?.dataset.chatAction;
-  $("chatHeaderMenu").classList.add("hidden");
-  if(action==="clear") await clearChatForMe();
- });
- $("chatComposer").addEventListener("submit",sendChatMessage);
- const messageBox=$("chatMessages");
- let pressTimer=null, pressStart=null;
- const cancelPress=()=>{if(pressTimer){clearTimeout(pressTimer);pressTimer=null;}};
- messageBox.addEventListener("pointerdown",e=>{
-  const bubble=e.target.closest("[data-message-id]");
-  if(!bubble) return;
-  cancelPress(); pressStart={x:e.clientX,y:e.clientY};
-  pressTimer=setTimeout(()=>{
-   pressTimer=null;
-   showMessageMenu(bubble.dataset.messageId, bubble.dataset.senderUid, bubble.dataset.messageText, e.clientX, e.clientY);
-  },550);
- });
- messageBox.addEventListener("pointermove",e=>{
-  if(pressStart && Math.hypot(e.clientX-pressStart.x,e.clientY-pressStart.y)>12) cancelPress();
- });
- ["pointerup","pointercancel","pointerleave"].forEach(type=>messageBox.addEventListener(type,cancelPress));
- messageBox.addEventListener("contextmenu",e=>{
-  const bubble=e.target.closest("[data-message-id]");
-  if(!bubble) return;
-  e.preventDefault();
-  showMessageMenu(bubble.dataset.messageId,bubble.dataset.senderUid,bubble.dataset.messageText,e.clientX,e.clientY);
- });
- document.addEventListener("click",e=>{
-  if(!e.target.closest("#chatActionMenu")) closeMessageMenu();
-  if(!e.target.closest("#chatHeaderMenu")&&!e.target.closest("#chatMenuBtn")) $("chatHeaderMenu")?.classList.add("hidden");
- });
-}
-function toggleChat(open){
- chatIsOpen=open;
- $("chatPanel").classList.toggle("hidden",!open);
- $("chatLauncher").classList.toggle("chat-launcher-open",open);
- closeMessageMenu();
- $("chatHeaderMenu")?.classList.add("hidden");
- if(open){
-  if(isAdmin(auth.currentUser)){
-   showAdminStudentListView();
-   loadAdminConversations();
-  }else if(auth.currentUser){
-   if(studentUnreadCount>0){
-    showStudentEntryView();
-   }else{
-    openStudentThreadView();
-   }
-  }
- }else{
-  if(!isAdmin(auth.currentUser)) studentChatInThread=false;
- }
-}
-function stopChatListeners(){
- if(chatUnsubMessages){chatUnsubMessages();chatUnsubMessages=null;}
- if(chatUnsubConversations){chatUnsubConversations();chatUnsubConversations=null;}
- stopAdminUnreadListeners();
- activeChatUid=null;
- studentChatInThread=false;
- studentUnreadCount=0;
- adminConversationRows=[];
-}
-function showAdminStudentListView(){
- if(!isAdmin(auth.currentUser)) return;
- if(chatUnsubMessages){chatUnsubMessages();chatUnsubMessages=null;}
- activeChatUid=null;
- closeMessageMenu();
- $("chatHeaderMenu")?.classList.add("hidden");
- $("chatBackBtn").classList.add("hidden");
- $("chatHeading").textContent="Student Messages";
- $("chatSubheading").textContent="Select a student to view messages";
- $("chatMenuBtn").classList.add("hidden");
- $("chatConversationList").classList.remove("hidden");
- $("chatConversationList").classList.add("full-list");
- $("chatMessages").classList.add("hidden");
- $("chatComposer").classList.add("hidden");
- $("chatNote").classList.add("hidden");
- renderAdminConversationList();
-}
-function showStudentEntryView(){
- if(isAdmin(auth.currentUser)) return;
- studentChatInThread=false;
- closeMessageMenu();
- $("chatHeaderMenu")?.classList.add("hidden");
- $("chatBackBtn").classList.add("hidden");
+.chat-header-actions{display:flex;align-items:center;gap:7px}
+.chat-header-actions button{width:34px;height:34px;border:0;border-radius:9px;background:rgba(255,255,255,.14);color:#fff;font-size:23px;line-height:1;cursor:pointer}
+.chat-header-actions #chatMenuBtn{font-weight:700}
+.chat-header-menu{position:absolute;right:58px;top:58px;z-index:10002;min-width:175px;padding:6px;background:#fff;border:1px solid #dbe5f4;border-radius:10px;box-shadow:0 12px 30px rgba(18,44,83,.2)}
+.chat-header-menu button{width:100%;padding:11px 12px;border:0;border-radius:7px;background:#fff;color:#b42332;text-align:left;cursor:pointer}
+.chat-header-menu button:hover{background:#fff1f1}
+.chat-panel{position:fixed}
+.chat-bubble{touch-action:pan-y}
+.chat-bubble.student-deleted-blue{border-color:#4d8fe8!important;background:#dcecff!important;color:#124b91!important}
+.chat-bubble.student-deleted-blue small{color:#2768b5}
+.chat-action-menu{position:fixed;z-index:11000;min-width:178px;padding:6px;display:grid;gap:3px;background:#fff;border:1px solid #dbe5f4;border-radius:11px;box-shadow:0 12px 32px rgba(18,44,83,.24)}
+.chat-action-menu button{width:100%;padding:10px 12px;border:0;border-radius:7px;background:#fff;color:#244365;text-align:left;cursor:pointer;font:inherit;font-size:14px}
+.chat-action-menu button:hover{background:#edf3ff}
+.chat-action-menu .menu-danger{color:#b42332}
