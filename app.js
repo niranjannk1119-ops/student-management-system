@@ -1,412 +1,1004 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
 import {
-  getAuth,
-  onAuthStateChanged,
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
-  sendPasswordResetEmail,
-  updatePassword,
-  signOut
-} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+  getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+  sendPasswordResetEmail, signOut, onAuthStateChanged, updatePassword
+} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
 import {
-  getFirestore,
-  doc,
-  getDoc,
-  setDoc,
-  updateDoc,
-  deleteDoc,
-  addDoc,
-  collection,
-  query,
-  where,
-  orderBy,
-  limit,
-  getDocs,
-  serverTimestamp
-} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+  getFirestore, doc, setDoc, getDoc, collection, query, getDocs,
+  addDoc, serverTimestamp, orderBy, limit, deleteDoc, where, onSnapshot, updateDoc, arrayUnion
+} from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 
-// Replace with your Firebase project's configuration
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_PROJECT_ID.appspot.com",
-  messagingSenderId: "YOUR_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  apiKey: "AIzaSyC0v2RWJvF03HHnK2Upv134Ik8eScYE1AU",
+  authDomain: "niru-study-notes.firebaseapp.com",
+  projectId: "niru-study-notes",
+  storageBucket: "niru-study-notes.firebasestorage.app",
+  messagingSenderId: "497405407178",
+  appId: "1:497405407178:web:f3a7398d172e5381112933",
+  measurementId: "G-5KCS77Y8QC"
 };
 
-const ADMIN_EMAIL = "niranjannk1119@gmail.com";
+const ADMIN_UID = "Kbh5nTxWNgf2ObLIXfGhJ5O4YfG3";
+const app = initializeApp(firebaseConfig), auth = getAuth(app), db = getFirestore(app);
+const $ = id => document.getElementById(id);
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getFirestore(app);
+let profile = null, selectedStudentStatus = "pending", studentSemester = "All", adminSemester = "All";
+let presenceTimer = null, presenceRefreshTimer = null, cachedStudents = [];
+const ONLINE_WINDOW_MS = 90 * 1000;
 
-// DOM Helpers
-const $ = (id) => document.getElementById(id);
-
-const noticeEl = $("notice");
-const authView = $("authView");
-const studentView = $("studentView");
-const adminView = $("adminView");
-const musicCollectionView = $("musicCollectionView");
-const resultsPageView = $("resultsPageView");
-const notificationsView = $("notificationsView");
-const passwordSettingsView = $("passwordSettingsView");
-
-const headerMenuBtn = $("headerMenuBtn");
-const headerMenuBackdrop = $("headerMenuBackdrop");
-const headerMenuDropdown = $("headerMenuDropdown");
-
-function showNotice(msg, type = "info") {
-  if (!noticeEl) return;
-  noticeEl.textContent = msg;
-  noticeEl.className = `notice show ${type}`;
-  clearTimeout(showNotice._timer);
-  showNotice._timer = setTimeout(() => {
-    noticeEl.classList.remove("show");
-  }, 4500);
-}
-
-// Hamburger Menu Controls
-function openHeaderMenu() {
-  headerMenuBackdrop?.classList.remove("hidden");
-  headerMenuDropdown?.classList.remove("hidden");
-}
-
-function closeHeaderMenu() {
-  headerMenuBackdrop?.classList.add("hidden");
-  headerMenuDropdown?.classList.add("hidden");
-}
-
-headerMenuBtn?.addEventListener("click", () => {
-  const isHidden = headerMenuDropdown?.classList.contains("hidden");
-  if (isHidden) openHeaderMenu();
-  else closeHeaderMenu();
-});
-
-headerMenuBackdrop?.addEventListener("click", closeHeaderMenu);
-
-function hideAllStudentSubViews() {
-  studentView?.classList.add("hidden");
-  musicCollectionView?.classList.add("hidden");
-  resultsPageView?.classList.add("hidden");
-  notificationsView?.classList.add("hidden");
-  passwordSettingsView?.classList.add("hidden");
-}
-
-function showStudentHome() {
-  closeHeaderMenu();
-  hideAllStudentSubViews();
-  studentView?.classList.remove("hidden");
+function notice(message, error = false) {
+  const n = $("notice");
+  if (!n) return;
+  n.textContent = message;
+  n.className = "notice show" + (error ? " error" : "");
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-// Hamburger Menu Options: Home Page, Music Section, Exam Results, Change Password, Sign Out
-$("menuHomeOption")?.addEventListener("click", showStudentHome);
+function safe(v) {
+  return String(v ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+function showForm(which) {
+  ["loginForm", "registerForm", "forgotForm"].forEach(id => $(id)?.classList.toggle("hidden", id !== which));
+  if ($("authTitle")) {
+    $("authTitle").textContent = which === "loginForm" ? "Student Login" : which === "registerForm" ? "Create an account" : "Forgot password";
+  }
+  if ($("authDescription")) {
+    $("authDescription").textContent = which === "loginForm" ? "Sign in using your registered email address and password." : "";
+  }
+  if ($("notice")) $("notice").className = "notice";
+}
+
+function hideAllStudentSubViews() {
+  ["studentView", "musicCollectionView", "resultsPageView", "notificationsView", "passwordSettingsView"].forEach(id => {
+    $(id)?.classList.add("hidden");
+  });
+}
+
+function showView(which) {
+  ["authView", "studentView", "adminView", "musicCollectionView", "resultsPageView", "notificationsView", "passwordSettingsView"].forEach(id => {
+    $(id)?.classList.toggle("hidden", id !== which);
+  });
+  document.body.classList.toggle("auth-mode", which === "authView");
+}
+
+function openHeaderMenu() {
+  $("headerMenuBackdrop")?.classList.remove("hidden");
+  $("headerMenuDropdown")?.classList.remove("hidden");
+}
+
+function closeHeaderMenu() {
+  $("headerMenuBackdrop")?.classList.add("hidden");
+  $("headerMenuDropdown")?.classList.add("hidden");
+}
+
+function validPhone(p) {
+  return /^[6-9]\d{9}$/.test(p);
+}
+
+function err(e) {
+  const m = {
+    "auth/email-already-in-use": "This email is already registered.",
+    "auth/invalid-credential": "Incorrect email or password.",
+    "auth/weak-password": "Use at least 8 characters for your password.",
+    "auth/too-many-requests": "Too many attempts. Please wait and try again.",
+    "auth/network-request-failed": "Network error. Check your internet connection.",
+    "permission-denied": "Firestore denied the action. Check that the supplied rules are published."
+  };
+  return m[e.code] || e.message || "Something went wrong.";
+}
+
+async function getProfile(uid) {
+  const s = await getDoc(doc(db, "users", uid));
+  return s.exists() ? { uid, ...s.data() } : null;
+}
+
+function isAdmin(u) {
+  return !!u && u.uid === ADMIN_UID;
+}
+
+function semesterButtons(target, selected, callback) {
+  const el = $(target);
+  if (!el) return;
+  el.innerHTML = ["All", 1, 2, 3, 4, 5, 6]
+    .map(v => `<button class="tab ${String(v) === String(selected) ? "active" : ""}" data-sem="${v}">${v === "All" ? "All" : "Semester " + v}</button>`)
+    .join("");
+  el.querySelectorAll("button").forEach(b => (b.onclick = () => callback(b.dataset.sem)));
+}
+
+async function readMaterials() {
+  const snap = await getDocs(query(collection(db, "materials"), orderBy("createdAt", "desc"), limit(200)));
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+
+function renderMaterialCards(target, items, semester, admin = false) {
+  const el = $(target);
+  if (!el) return;
+  const filtered = items.filter(m => semester === "All" || String(m.semester) === String(semester));
+  el.innerHTML = filtered.length
+    ? filtered.map(m => `<article class="material-card"><h3>${safe(m.title)}</h3><p class="muted">Semester ${safe(m.semester)}</p><a href="${safe(m.url)}" target="_blank" rel="noopener">Open PDF ↗</a>${admin ? ` <button class="danger" data-delete-material="${safe(m.id)}">Delete</button>` : ""}</article>`).join("")
+    : '<div class="list-item">No study materials published for this semester yet.</div>';
+}
+
+async function renderStudent(profileData) {
+  profile = profileData;
+  $("studentWelcome").textContent = profileData.name || "Student account";
+  $("studentEmail").textContent = profileData.email || "";
+  const approved = profileData.status === "approved";
+  $("studentStatus").textContent = approved ? "Approved" : `Account ${profileData.status || "pending"}`;
+  $("studentStatus").className = "status " + (approved ? "approved" : "");
+  showView("studentView");
+  $("studentMaterials").innerHTML = '<div class="list-item">Loading study materials…</div>';
+  semesterButtons("studentSemesterTabs", studentSemester, v => {
+    studentSemester = v;
+    semesterButtons("studentSemesterTabs", studentSemester, arguments.callee);
+    if (window.__studentMaterials) renderMaterialCards("studentMaterials", window.__studentMaterials, studentSemester);
+  });
+  if (!approved) {
+    $("studentMaterials").innerHTML = '<div class="list-item">Your account is awaiting approval.</div>';
+    return;
+  }
+  try {
+    const materials = await readMaterials();
+    window.__studentMaterials = materials;
+    renderMaterialCards("studentMaterials", materials, studentSemester);
+  } catch (ex) {
+    $("studentMaterials").innerHTML = `<div class="list-item">${safe(err(ex))}</div>`;
+  }
+}
+
+async function renderAdmin() {
+  showView("adminView");
+  $("adminEmail").textContent = auth.currentUser?.email || "";
+  const [users, presenceSnap, materials] = await Promise.all([
+    getDocs(query(collection(db, "users"), limit(500))),
+    getDocs(query(collection(db, "presence"), limit(500))),
+    readMaterials()
+  ]);
+  const students = users.docs.map(d => ({ uid: d.id, ...d.data() })).filter(u => u.role === "student");
+  cachedStudents = students;
+  const pending = students.filter(s => s.status === "pending"),
+    approved = students.filter(s => s.status === "approved"),
+    rejected = students.filter(s => s.status === "rejected");
+  $("studentCounts").textContent = `Pending: ${pending.length}  ·  Approved: ${approved.length}  ·  Rejected: ${rejected.length}`;
+  const shown = students.filter(s => s.status === selectedStudentStatus);
+  $("studentList").innerHTML = shown.length
+    ? shown.map(s => `<div class="list-item"><div><strong>${safe(s.name)}</strong><p>${safe(s.email)}</p><p>UID: ${safe(s.uid)}</p></div><div class="actions">${s.status === "pending" ? `<button class="approve" data-review="${safe(s.uid)}" data-status="approved">Approve</button><button class="danger" data-review="${safe(s.uid)}" data-status="rejected">Reject</button>` : ""}<details class="student-menu"><summary aria-label="Student options">⋮</summary><div class="student-menu-items"><button type="button" data-student-info="${safe(s.uid)}">Information</button><button type="button" data-student-edit="${safe(s.uid)}">Edit details</button>${s.status !== "pending" ? `<button type="button" data-review="${safe(s.uid)}" data-status="pending">Move to Pending</button>` : ""}<button type="button" class="menu-delete" data-student-delete="${safe(s.uid)}">Delete profile</button></div></details></div></div>`).join("")
+    : '<div class="list-item">No students in this category.</div>';
+  const presenceMap = new Map(presenceSnap.docs.map(d => [d.id, d.data()]));
+  const onlineNow = approved.filter(s => isOnline(presenceMap.get(s.uid))).length;
+  $("presenceTotal").textContent = String(approved.length);
+  $("presenceOnline").textContent = String(onlineNow);
+  $("presenceOffline").textContent = String(Math.max(0, approved.length - onlineNow));
+  const draw = () => {
+    semesterButtons("adminSemesterTabs", adminSemester, v => {
+      adminSemester = v;
+      draw();
+    });
+    renderMaterialCards("adminMaterialCards", materials, adminSemester, true);
+  };
+  draw();
+  $("adminMaterials").innerHTML = materials.length
+    ? materials.map(m => `<div class="list-item"><div><strong>${safe(m.title)}</strong><p>Semester ${safe(m.semester)}</p></div><div class="actions"><a href="${safe(m.url)}" target="_blank" rel="noopener">Open PDF</a><button class="danger" data-delete-material="${safe(m.id)}">Delete</button></div></div>`).join("")
+    : '<div class="list-item">No materials added yet.</div>';
+  await loadAdminNotifications();
+  showView("adminView");
+}
+
+async function recordLogin(user) {
+  await addDoc(collection(db, "loginHistory"), { uid: user.uid, email: user.email || "", at: serverTimestamp() });
+}
+
+async function updatePresence(user, studentProfile = profile) {
+  await setDoc(doc(db, "presence", user.uid), { uid: user.uid, name: studentProfile?.name || "Student", email: user.email || "", lastSeen: serverTimestamp() }, { merge: true });
+}
+
+function onPresenceVisible() {
+  if (document.visibilityState === "visible" && auth.currentUser && !isAdmin(auth.currentUser)) {
+    updatePresence(auth.currentUser, profile).catch(console.warn);
+  }
+}
+
+function startPresence(user, studentProfile) {
+  stopPresence();
+  profile = studentProfile;
+  updatePresence(user, studentProfile).catch(console.warn);
+  presenceTimer = setInterval(() => updatePresence(user, studentProfile).catch(console.warn), 30000);
+  document.addEventListener("visibilitychange", onPresenceVisible);
+}
+
+function stopPresence() {
+  if (presenceTimer) {
+    clearInterval(presenceTimer);
+    presenceTimer = null;
+  }
+  document.removeEventListener("visibilitychange", onPresenceVisible);
+}
+
+function isOnline(p) {
+  const t = p?.lastSeen?.toDate?.()?.getTime?.();
+  return !!t && (Date.now() - t) < ONLINE_WINDOW_MS;
+}
+
+async function showPresenceList(which) {
+  $("presenceDetail").classList.remove("hidden");
+  $("studentHistoryPanel").classList.add("hidden");
+  const list = $("presenceDetailList");
+  list.innerHTML = '<div class="list-item">Loading students…</div>';
+  try {
+    const [us, ps] = await Promise.all([getDocs(query(collection(db, "users"), limit(500))), getDocs(query(collection(db, "presence"), limit(500)))]);
+    cachedStudents = us.docs.map(d => ({ uid: d.id, ...d.data() })).filter(s => s.role === "student" && s.status === "approved");
+    const pm = new Map(ps.docs.map(d => [d.id, d.data()]));
+    const arr = which === "all" ? cachedStudents : cachedStudents.filter(s => isOnline(pm.get(s.uid)) === (which === "online"));
+    $("presenceDetailTitle").textContent = `${which === "all" ? "All approved" : which === "online" ? "Online" : "Offline"} students (${arr.length})`;
+    list.innerHTML = arr.length
+      ? arr.map(s => `<button class="student-presence-row" data-student-history="${safe(s.uid)}"><span><strong>${safe(s.name || "Student")}</strong><small>${safe(s.phone || s.email || "")}</small></span><span class="presence-dot ${isOnline(pm.get(s.uid)) ? "online" : "offline"}">${isOnline(pm.get(s.uid)) ? "Online" : "Offline"} · View history →</span></button>`).join("")
+      : '<div class="list-item">No students in this category.</div>';
+  } catch (e) {
+    list.innerHTML = `<div class="list-item">${safe(err(e))}</div>`;
+  }
+}
+
+async function showStudentHistory(uid) {
+  $("presenceDetail").classList.add("hidden");
+  $("studentHistoryPanel").classList.remove("hidden");
+  const s = cachedStudents.find(x => x.uid === uid);
+  $("studentHistoryTitle").textContent = `Login history: ${s?.name || "Student"}`;
+  const list = $("studentHistoryList");
+  list.innerHTML = '<div class="list-item">Loading the latest 20 records…</div>';
+  try {
+    const snap = await getDocs(query(collection(db, "loginHistory"), where("uid", "==", uid)));
+    const records = snap.docs.map(d => d.data()).sort((a, b) => (b.at?.toMillis?.() || 0) - (a.at?.toMillis?.() || 0)).slice(0, 20);
+    list.innerHTML = records.map((x, i) => {
+      const dt = x.at?.toDate?.().toLocaleString() || "Time unavailable";
+      return `<div class="history-row"><span class="history-number">${i + 1}</span><div><strong>${safe(dt)}</strong><small>${safe(x.email || s?.email || "")}</small></div></div>`;
+    }).join("") || '<div class="list-item">No login history recorded for this student yet.</div>';
+  } catch (e) {
+    list.innerHTML = `<div class="list-item">${safe(err(e))}</div>`;
+  }
+}
+
+// Hamburger Menu & Sub-Views Navigation
+$("headerMenuBtn")?.addEventListener("click", () => {
+  const isHidden = $("headerMenuDropdown")?.classList.contains("hidden");
+  if (isHidden) openHeaderMenu();
+  else closeHeaderMenu();
+});
+$("headerMenuBackdrop")?.addEventListener("click", closeHeaderMenu);
+
+$("menuHomeOption")?.addEventListener("click", () => {
+  closeHeaderMenu();
+  if (isAdmin(auth.currentUser)) {
+    showView("adminView");
+  } else {
+    showView("studentView");
+  }
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
 
 $("menuMusicOption")?.addEventListener("click", () => {
   closeHeaderMenu();
-  hideAllStudentSubViews();
-  musicCollectionView?.classList.remove("hidden");
+  showView("musicCollectionView");
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 
 $("menuResultsOption")?.addEventListener("click", () => {
   closeHeaderMenu();
-  hideAllStudentSubViews();
-  resultsPageView?.classList.remove("hidden");
+  showView("resultsPageView");
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 
 $("menuPasswordOption")?.addEventListener("click", () => {
   closeHeaderMenu();
-  hideAllStudentSubViews();
-  passwordSettingsView?.classList.remove("hidden");
+  showView("passwordSettingsView");
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 
 $("menuSignOutOption")?.addEventListener("click", async () => {
   closeHeaderMenu();
-  await handleSignOut();
+  await signOut(auth);
+  profile = null;
+  showView("authView");
+  showForm("loginForm");
 });
 
-// Header Bell Icon & Back Buttons
 $("headerNotifBtn")?.addEventListener("click", async () => {
   closeHeaderMenu();
-  hideAllStudentSubViews();
-  notificationsView?.classList.remove("hidden");
+  showView("notificationsView");
   await loadStudentNotifications();
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 
-$("closeMusicSectionBtn")?.addEventListener("click", showStudentHome);
-$("closeResultsSectionBtn")?.addEventListener("click", showStudentHome);
-$("closeNotificationsBtn")?.addEventListener("click", showStudentHome);
-$("closePasswordSectionBtn")?.addEventListener("click", showStudentHome);
-
-// Auth Form Switching
-$("showRegister")?.addEventListener("click", () => {
-  $("loginForm").classList.add("hidden");
-  $("forgotForm").classList.add("hidden");
-  $("registerForm").classList.remove("hidden");
-  $("authTitle").textContent = "Create Student Account";
-  $("authDescription").textContent = "Register with your details to request portal access.";
+$("headerMsgBtn")?.addEventListener("click", () => {
+  closeHeaderMenu();
+  ensureChatUI();
+  toggleChat(true);
 });
 
-$("showLogin")?.addEventListener("click", () => {
-  $("registerForm").classList.add("hidden");
-  $("forgotForm").classList.add("hidden");
-  $("loginForm").classList.remove("hidden");
-  $("authTitle").textContent = "Student Login";
-  $("authDescription").textContent = "Sign in using your registered email address and password.";
-});
+$("closeMusicSectionBtn")?.addEventListener("click", () => showView("studentView"));
+$("closeResultsSectionBtn")?.addEventListener("click", () => showView("studentView"));
+$("closeNotificationsBtn")?.addEventListener("click", () => showView("studentView"));
+$("closePasswordSectionBtn")?.addEventListener("click", () => showView("studentView"));
 
-$("forgotLink")?.addEventListener("click", () => {
-  $("loginForm").classList.add("hidden");
-  $("registerForm").classList.add("hidden");
-  $("forgotForm").classList.remove("hidden");
-  $("authTitle").textContent = "Reset Password";
-  $("authDescription").textContent = "Recover access to your student account.";
-});
-
-$("forgotBack")?.addEventListener("click", () => {
-  $("forgotForm").classList.add("hidden");
-  $("loginForm").classList.remove("hidden");
-  $("authTitle").textContent = "Student Login";
-  $("authDescription").textContent = "Sign in using your registered email address and password.";
-});
-
-$("showPassword")?.addEventListener("change", (e) => {
-  $("loginPassword").type = e.target.checked ? "text" : "password";
-});
-
-// Login, Register, Password Reset, and Firebase Change Password
-$("loginForm")?.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const email = $("loginEmail").value.trim();
-  const password = $("loginPassword").value;
+// Notifications & WhatsApp Link Helpers
+async function loadStudentNotifications() {
+  const list = $("studentNotificationsList");
+  if (!list) return;
+  list.innerHTML = '<div class="list-item">Loading notifications…</div>';
   try {
-    await signInWithEmailAndPassword(auth, email, password);
-  } catch (err) {
-    showNotice(err.message || "Unable to sign in. Check your credentials.", "error");
+    const snap = await getDocs(query(collection(db, "notifications"), orderBy("createdAt", "desc"), limit(30)));
+    list.innerHTML = snap.empty
+      ? '<div class="list-item">No notifications from Admin yet.</div>'
+      : snap.docs.map(d => {
+          const n = d.data();
+          const dt = n.createdAt?.toDate?.().toLocaleString() || "";
+          return `<div class="list-item"><div><strong>${safe(n.title)}</strong><p>${safe(n.message)}</p><small class="muted">${safe(dt)}</small></div></div>`;
+        }).join("");
+  } catch (ex) {
+    list.innerHTML = `<div class="list-item">${safe(err(ex))}</div>`;
   }
-});
+}
 
-$("registerForm")?.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const name = $("regName").value.trim();
-  const email = $("regEmail").value.trim();
-  const pass = $("regPassword").value;
-  const confirm = $("regConfirm").value;
-
-  if (pass !== confirm) {
-    showNotice("Passwords do not match.", "error");
-    return;
-  }
-
+async function loadAdminNotifications() {
+  const list = $("adminNotificationsList");
+  if (!list) return;
   try {
-    const cred = await createUserWithEmailAndPassword(auth, email, pass);
-    await setDoc(doc(db, "users", cred.user.uid), {
-      uid: cred.user.uid,
-      name,
-      email,
-      status: email.toLowerCase() === ADMIN_EMAIL ? "approved" : "pending",
+    const snap = await getDocs(query(collection(db, "notifications"), orderBy("createdAt", "desc"), limit(20)));
+    list.innerHTML = snap.empty
+      ? '<div class="list-item">No notifications sent yet.</div>'
+      : snap.docs.map(d => {
+          const n = d.data();
+          return `<div class="list-item"><div><strong>${safe(n.title)}</strong><p>${safe(n.message)}</p></div><button class="danger" data-delete-notif="${safe(d.id)}">Delete</button></div>`;
+        }).join("");
+  } catch (ex) {
+    list.innerHTML = `<div class="list-item">${safe(err(ex))}</div>`;
+  }
+}
+
+$("sendNotificationForm")?.addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!isAdmin(auth.currentUser)) return;
+  try {
+    await addDoc(collection(db, "notifications"), {
+      title: $("notifTitleInput").value.trim(),
+      message: $("notifMessageInput").value.trim(),
+      sender: "Admin",
       createdAt: serverTimestamp()
     });
-    showNotice("Account created! Waiting for administrator approval.", "success");
-  } catch (err) {
-    showNotice(err.message || "Registration failed.", "error");
+    e.target.reset();
+    await loadAdminNotifications();
+    notice("Notification sent to students.");
+  } catch (ex) {
+    notice(err(ex), true);
   }
 });
 
-$("forgotForm")?.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const email = $("forgotEmail").value.trim();
+document.addEventListener("click", async e => {
+  const delNotif = e.target.closest("[data-delete-notif]");
+  if (!delNotif || !isAdmin(auth.currentUser)) return;
   try {
-    await sendPasswordResetEmail(auth, email);
-    showNotice("Password reset email sent. Check your inbox.", "success");
-  } catch (err) {
-    showNotice(err.message || "Failed to send recovery email.", "error");
+    await deleteDoc(doc(db, "notifications", delNotif.dataset.deleteNotif));
+    await loadAdminNotifications();
+    notice("Notification deleted.");
+  } catch (ex) {
+    notice(err(ex), true);
   }
 });
 
-$("changePasswordForm")?.addEventListener("submit", async (e) => {
+$("whatsappSettingsForm")?.addEventListener("submit", async e => {
   e.preventDefault();
-  const newPwd = $("newPassword").value;
-  const confirmPwd = $("confirmNewPassword").value;
-
-  if (newPwd.length < 8) {
-    showNotice("Password must be at least 8 characters long.", "error");
-    return;
-  }
-  if (newPwd !== confirmPwd) {
-    showNotice("New password and confirm password do not match.", "error");
-    return;
-  }
-  if (!auth.currentUser) {
-    showNotice("No active session found. Please sign in again.", "error");
-    return;
-  }
-
+  if (!isAdmin(auth.currentUser)) return;
   try {
-    await updatePassword(auth.currentUser, newPwd);
-    $("changePasswordForm").reset();
-    showNotice("Password updated successfully!", "success");
-  } catch (err) {
-    if (err.code === "auth/requires-recent-login") {
-      showNotice("For security, please sign out and sign in again before changing your password.", "error");
-    } else {
-      showNotice(err.message || "Could not update password.", "error");
+    const url = $("whatsappChannelUrlInput").value.trim();
+    await setDoc(doc(db, "settings", "university"), { whatsappUrl: url, updatedAt: serverTimestamp() }, { merge: true });
+    if ($("joinWhatsappBtn")) $("joinWhatsappBtn").href = url;
+    notice("WhatsApp Channel link saved.");
+  } catch (ex) {
+    notice(err(ex), true);
+  }
+});
+
+// Auth Event Listeners
+$("showRegister").onclick = () => showForm("registerForm");
+$("showLogin").onclick = () => showForm("loginForm");
+$("forgotLink").onclick = () => showForm("forgotForm");
+$("forgotBack").onclick = () => showForm("loginForm");
+$("showPassword").onchange = e => ($("loginPassword").type = e.target.checked ? "text" : "password");
+
+$("registerForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const name = $("regName").value.trim(), email = $("regEmail").value.trim().toLowerCase(), password = $("regPassword").value;
+  if (password !== $("regConfirm").value) return notice("Passwords do not match.", true);
+  try {
+    const c = await createUserWithEmailAndPassword(auth, email, password);
+    await setDoc(doc(db, "users", c.user.uid), { name, email, role: "student", status: "pending", createdAt: serverTimestamp() });
+    await signOut(auth);
+    e.target.reset();
+    showForm("loginForm");
+    notice("Registration submitted. Please wait for administrator approval.");
+  } catch (ex) {
+    notice(err(ex), true);
+  }
+});
+
+$("loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const submitButton = e.submitter || $("loginForm").querySelector('button[type="submit"]');
+  if (submitButton?.disabled) return;
+  if (submitButton) {
+    submitButton.disabled = true;
+    submitButton.textContent = "Signing in…";
+  }
+  try {
+    const email = $("loginEmail").value.trim().toLowerCase();
+    const c = await signInWithEmailAndPassword(auth, email, $("loginPassword").value);
+    recordLogin(c.user).catch(ex => console.warn("Login history could not be saved:", ex));
+  } catch (ex) {
+    notice(err(ex), true);
+  } finally {
+    if (submitButton) {
+      submitButton.disabled = false;
+      submitButton.textContent = "Sign In";
     }
   }
 });
 
-async function handleSignOut() {
+$("forgotForm").addEventListener("submit", async e => {
+  e.preventDefault();
   try {
-    await signOut(auth);
-    showNotice("Signed out successfully.", "info");
-  } catch (err) {
-    showNotice(err.message || "Error signing out.", "error");
+    const email = $("forgotEmail").value.trim().toLowerCase();
+    await sendPasswordResetEmail(auth, email);
+    e.target.reset();
+    showForm("loginForm");
+    notice("Password-reset link sent. Check your inbox and spam folder.");
+  } catch (ex) {
+    notice(err(ex), true);
   }
-}
+});
 
-$("studentLogout")?.addEventListener("click", handleSignOut);
-$("adminLogout")?.addEventListener("click", handleSignOut);
+$("studentLogout").onclick = async () => {
+  await signOut(auth);
+  profile = null;
+  showView("authView");
+  showForm("loginForm");
+};
+$("adminLogout").onclick = $("studentLogout").onclick;
 
-// Study Library Rendering
-let activeStudentSemester = "1";
-let allMaterials = [];
-
-function renderSemesterTabs(containerId, activeSem, onSelect) {
-  const container = $(containerId);
-  if (!container) return;
-  container.innerHTML = "";
-  for (let s = 1; s <= 6; s++) {
-    const sem = String(s);
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = `semester-tab ${sem === activeSem ? "active" : ""}`;
-    btn.textContent = `Sem ${sem}`;
-    btn.addEventListener("click", () => onSelect(sem));
-    container.appendChild(btn);
-  }
-}
-
-function renderStudentMaterials(status) {
-  const grid = $("studentMaterials");
-  if (!grid) return;
-
-  if (status !== "approved") {
-    grid.innerHTML = `<p class="muted">Your account is currently <strong>${status}</strong>. Study materials unlock once approved by the administrator.</p>`;
-    return;
-  }
-
-  const filtered = allMaterials.filter((m) => String(m.semester) === activeStudentSemester);
-  if (!filtered.length) {
-    grid.innerHTML = `<p class="muted">No study notes uploaded for Semester ${activeStudentSemester} yet.</p>`;
-    return;
-  }
-
-  grid.innerHTML = filtered
-    .map(
-      (m) => `
-      <div class="material-item">
-        <div>
-          <span class="eyebrow blue-text">SEMESTER ${m.semester}</span>
-          <h4>${m.title}</h4>
-        </div>
-        <a class="primary" href="${m.url}" target="_blank" rel="noopener noreferrer">Open PDF ↗</a>
-      </div>`
-    )
-    .join("");
-}
-
-async function loadMaterials(userStatus = "approved") {
+$("refreshAdmin").onclick = async () => {
   try {
-    const snap = await getDocs(collection(db, "materials"));
-    allMaterials = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-  } catch {
-    allMaterials = [];
+    await renderAdmin();
+    notice("Student list refreshed.");
+  } catch (e) {
+    notice(err(e), true);
   }
-  renderSemesterTabs("studentSemesterTabs", activeStudentSemester, (sem) => {
-    activeStudentSemester = sem;
-    loadMaterials(userStatus);
+};
+
+document.querySelectorAll(".status-tabs .tab").forEach(b => (b.onclick = async () => {
+  selectedStudentStatus = b.dataset.status;
+  document.querySelectorAll(".status-tabs .tab").forEach(x => x.classList.toggle("active", x === b));
+  await renderAdmin();
+}));
+
+$("studentList").addEventListener("click", async e => {
+  const b = e.target.closest("[data-review]");
+  if (!b || !isAdmin(auth.currentUser)) return;
+  try {
+    await setDoc(doc(db, "users", b.dataset.review), { status: b.dataset.status, reviewedAt: serverTimestamp() }, { merge: true });
+    await renderAdmin();
+    notice(`Student ${b.dataset.status}.`);
+  } catch (ex) {
+    notice(err(ex), true);
+  }
+});
+
+let editingStudent = null;
+function closeStudentDialog() {
+  $("studentManageDialog").close();
+  editingStudent = null;
+}
+$("closeManageDialog").onclick = closeStudentDialog;
+
+$("studentList").addEventListener("click", async e => {
+  const info = e.target.closest("[data-student-info]");
+  const edit = e.target.closest("[data-student-edit]");
+  if (!isAdmin(auth.currentUser)) return;
+  const uid = info?.dataset.studentInfo || edit?.dataset.studentEdit;
+  if (!uid) return;
+  const student = cachedStudents.find(x => x.uid === uid);
+  if (!student) return notice("Student record not found. Refresh and try again.", true);
+
+  if (info) {
+    $("manageDialogTitle").textContent = "Student information";
+    $("manageStudentName").value = student.name || "";
+    $("manageStudentEmail").value = student.email || "";
+    $("manageStudentStatus").value = student.status || "pending";
+    $("manageStudentUid").textContent = "UID: " + student.uid;
+    $("studentManageForm").querySelectorAll("input,select").forEach(x => (x.disabled = true));
+    $("saveStudentDetails").classList.add("hidden");
+    $("studentManageDialog").showModal();
+  } else if (edit) {
+    editingStudent = student;
+    $("manageDialogTitle").textContent = "Edit student details";
+    $("manageStudentName").value = student.name || "";
+    $("manageStudentEmail").value = student.email || "";
+    $("manageStudentStatus").value = student.status || "pending";
+    $("manageStudentUid").textContent = "UID: " + student.uid;
+    $("studentManageForm").querySelectorAll("input,select").forEach(x => (x.disabled = false));
+    $("saveStudentDetails").classList.remove("hidden");
+    $("studentManageDialog").showModal();
+  }
+});
+
+$("studentList").addEventListener("click", async e => {
+  const del = e.target.closest("[data-student-delete]");
+  if (!del || !isAdmin(auth.currentUser)) return;
+  const uid = del.dataset.studentDelete;
+  const student = cachedStudents.find(x => x.uid === uid);
+  if (!student) return notice("Student record not found. Refresh and try again.", true);
+  const confirmed = confirm(`Delete the Firestore profile for ${student.name || student.email}? This also removes their presence and login-history records. Their Firebase Authentication sign-in account will remain; deleting another user's Auth account requires a paid-plan backend.`);
+  if (!confirmed) return;
+  try {
+    const [presenceSnap, historySnap] = await Promise.all([
+      getDocs(query(collection(db, "presence"), where("uid", "==", uid))),
+      getDocs(query(collection(db, "loginHistory"), where("uid", "==", uid)))
+    ]);
+    const cleanup = [...presenceSnap.docs, ...historySnap.docs];
+    for (const item of cleanup) await deleteDoc(item.ref);
+    await deleteDoc(doc(db, "users", uid));
+    await renderAdmin();
+    notice("Student profile and associated activity records deleted. Authentication account remains.");
+  } catch (ex) {
+    notice(err(ex), true);
+  }
+});
+
+$("studentManageForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!editingStudent || !isAdmin(auth.currentUser)) return;
+  const payload = {
+    uid: editingStudent.uid,
+    name: $("manageStudentName").value.trim(),
+    email: $("manageStudentEmail").value.trim().toLowerCase(),
+    status: $("manageStudentStatus").value
+  };
+  if (!payload.name) return notice("Enter a valid student name.", true);
+  try {
+    await setDoc(doc(db, "users", editingStudent.uid), { name: payload.name, status: payload.status }, { merge: true });
+    closeStudentDialog();
+    await renderAdmin();
+    notice("Student details updated.");
+  } catch (ex) {
+    notice(err(ex), true);
+  }
+});
+
+$("addMaterialForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!isAdmin(auth.currentUser)) return;
+  try {
+    await addDoc(collection(db, "materials"), {
+      title: $("materialTitle").value.trim(),
+      semester: Number($("materialSemester").value),
+      url: $("materialUrl").value.trim(),
+      createdAt: serverTimestamp(),
+      createdBy: auth.currentUser.uid
+    });
+    e.target.reset();
+    await renderAdmin();
+    notice("PDF added to the study library.");
+  } catch (ex) {
+    notice(err(ex), true);
+  }
+});
+
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-delete-material]");
+  if (!b || !isAdmin(auth.currentUser)) return;
+  if (!confirm("Delete this study material?")) return;
+  try {
+    await deleteDoc(doc(db, "materials", b.dataset.deleteMaterial));
+    await renderAdmin();
+    notice("Material deleted.");
+  } catch (ex) {
+    notice(err(ex), true);
+  }
+});
+
+// Change Password Form (Firebase Authentication)
+$("changePasswordForm")?.addEventListener("submit", async e => {
+  e.preventDefault();
+  const p = $("newPassword").value;
+  if (p !== $("confirmNewPassword").value) return notice("Passwords do not match.", true);
+  try {
+    await updatePassword(auth.currentUser, p);
+    e.target.reset();
+    notice("Password updated successfully.");
+  } catch (ex) {
+    notice(ex.code === "auth/requires-recent-login" ? "Please sign out and sign in again before changing your password." : err(ex), true);
+  }
+});
+
+$("presenceTotalCard").onclick = () => showPresenceList("all");
+$("presenceOnlineCard").onclick = () => showPresenceList("online");
+$("presenceOfflineCard").onclick = () => showPresenceList("offline");
+$("presenceDetailList").addEventListener("click", e => {
+  const b = e.target.closest("[data-student-history]");
+  if (b) showStudentHistory(b.dataset.studentHistory);
+});
+$("backToPresence").onclick = () => {
+  $("studentHistoryPanel").classList.add("hidden");
+  $("presenceDetail").classList.remove("hidden");
+};
+$("backToPresenceDashboard").onclick = () => {
+  $("presenceDetail").classList.add("hidden");
+  $("studentHistoryPanel").classList.add("hidden");
+};
+
+// Audio Controls (guarded safely for both inline & floating player)
+if ($("musicPlay")) {
+  $("musicPlay").onclick = async () => {
+    const a = $("studyAudio");
+    if (a.paused) {
+      try {
+        await a.play();
+        if ($("musicStatus")) $("musicStatus").textContent = "Playing";
+        $("musicPlay").textContent = "Ⅱ Pause music";
+      } catch (e) {
+        notice("Audio could not play. Check the supplied audio file.", true);
+      }
+    } else {
+      a.pause();
+      if ($("musicStatus")) $("musicStatus").textContent = "Paused";
+      $("musicPlay").textContent = "▶ Play music";
+    }
+  };
+}
+if ($("musicStop")) {
+  $("musicStop").onclick = () => {
+    $("studyAudio").pause();
+    $("studyAudio").currentTime = 0;
+    if ($("musicStatus")) $("musicStatus").textContent = "Stopped";
+    if ($("musicPlay")) $("musicPlay").textContent = "▶ Play music";
+  };
+}
+$("studyAudio")?.addEventListener("ended", () => {
+  if ($("musicStatus")) $("musicStatus").textContent = "Finished";
+  if ($("musicPlay")) $("musicPlay").textContent = "▶ Play music";
+});
+
+// ---------------- Ask the Admin: real-time student/admin messaging ----------------
+let chatUnsubMessages = null, chatUnsubConversations = null, activeChatUid = null;
+let chatIsOpen = false;
+
+function ensureChatUI() {
+  if (document.getElementById("chatLauncher")) return;
+  document.body.insertAdjacentHTML("beforeend", `
+  <button id="chatLauncher" class="chat-launcher" type="button" aria-label="Open messages">✉<span id="chatUnreadBadge" class="chat-unread-badge hidden">!</span></button>
+  <section id="chatPanel" class="chat-panel hidden" aria-label="Messages">
+   <header class="chat-header"><div><strong id="chatHeading">Ask the Admin</strong><small id="chatSubheading">Send a message</small></div><div class="chat-header-actions"><button id="chatMenuBtn" type="button" aria-label="Chat options">⋮</button><button id="chatClose" type="button" aria-label="Close messages">×</button></div></header>
+   <div id="chatHeaderMenu" class="chat-header-menu hidden"><button type="button" data-chat-action="clear">Clear chat for me</button></div>
+   <div id="chatConversationList" class="chat-conversation-list hidden"></div>
+   <div id="chatMessages" class="chat-messages"><p class="chat-empty">Loading messages…</p></div>
+   <form id="chatComposer" class="chat-composer"><textarea id="chatInput" rows="2" maxlength="2000" placeholder="Write your message…" required></textarea><button id="chatSend" type="submit">Send</button></form>
+   <p id="chatNote" class="chat-note">Note: Admin will see your message only when they open the app. Please don't worry if you don't receive an immediate reply. Thank you for your patience!</p>
+  </section>`);
+  $("chatLauncher").onclick = () => toggleChat(true);
+  $("chatClose").onclick = () => toggleChat(false);
+  $("chatMenuBtn").onclick = () => $("chatHeaderMenu").classList.toggle("hidden");
+  $("chatHeaderMenu").addEventListener("click", async e => {
+    const action = e.target.closest("[data-chat-action]")?.dataset.chatAction;
+    $("chatHeaderMenu").classList.add("hidden");
+    if (action === "clear") await clearChatForMe();
   });
-  renderStudentMaterials(userStatus);
+  $("chatComposer").addEventListener("submit", sendChatMessage);
+  const messageBox = $("chatMessages");
+  let pressTimer = null, pressStart = null;
+  const cancelPress = () => { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } };
+  messageBox.addEventListener("pointerdown", e => {
+    const bubble = e.target.closest("[data-message-id]");
+    if (!bubble) return;
+    cancelPress();
+    pressStart = { x: e.clientX, y: e.clientY };
+    pressTimer = setTimeout(() => {
+      pressTimer = null;
+      showMessageMenu(bubble.dataset.messageId, bubble.dataset.senderUid, bubble.dataset.messageText, e.clientX, e.clientY);
+    }, 550);
+  });
+  messageBox.addEventListener("pointermove", e => {
+    if (pressStart && Math.hypot(e.clientX - pressStart.x, e.clientY - pressStart.y) > 12) cancelPress();
+  });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(type => messageBox.addEventListener(type, cancelPress));
+  messageBox.addEventListener("contextmenu", e => {
+    const bubble = e.target.closest("[data-message-id]");
+    if (!bubble) return;
+    e.preventDefault();
+    showMessageMenu(bubble.dataset.messageId, bubble.dataset.senderUid, bubble.dataset.messageText, e.clientX, e.clientY);
+  });
+  document.addEventListener("click", e => {
+    if (!e.target.closest("#chatActionMenu")) closeMessageMenu();
+    if (!e.target.closest("#chatHeaderMenu") && !e.target.closest("#chatMenuBtn")) $("chatHeaderMenu")?.classList.add("hidden");
+  });
 }
 
-// Notifications Loader
-async function loadStudentNotifications() {
-  const listEl = $("studentNotificationsList");
-  if (!listEl) return;
+function toggleChat(open) {
+  chatIsOpen = open;
+  $("chatPanel").classList.toggle("hidden", !open);
+  $("chatLauncher").classList.toggle("chat-launcher-open", open);
+  if (open && isAdmin(auth.currentUser)) loadAdminConversations();
+}
+
+function stopChatListeners() {
+  if (chatUnsubMessages) { chatUnsubMessages(); chatUnsubMessages = null; }
+  if (chatUnsubConversations) { chatUnsubConversations(); chatUnsubConversations = null; }
+  activeChatUid = null;
+}
+
+function openStudentChat() {
+  stopChatListeners();
+  $("chatHeading").textContent = "Ask the Admin";
+  $("chatSubheading").textContent = "Private conversation with the administrator";
+  $("chatConversationList").classList.add("hidden");
+  $("chatMessages").classList.remove("hidden");
+  $("chatComposer").classList.remove("hidden");
+  $("chatNote").classList.remove("hidden");
+  const uid = auth.currentUser.uid;
+  activeChatUid = uid;
+  const q = query(collection(db, "conversations", uid, "messages"), orderBy("createdAt", "asc"), limit(200));
+  chatUnsubMessages = onSnapshot(q, snap => {
+    const msgs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    drawChatMessages(msgs, false);
+    snap.docs.forEach(d => {
+      const m = d.data();
+      if (m.senderRole === "admin" && !m.readByStudent) updateDoc(d.ref, { readByStudent: true }).catch(console.warn);
+    });
+  }, e => {
+    $("chatMessages").innerHTML = `<p class="chat-empty">${safe(err(e))}</p>`;
+  });
+}
+
+function loadAdminConversations() {
+  if (!isAdmin(auth.currentUser)) return;
+  if (chatUnsubConversations) chatUnsubConversations();
+  $("chatHeading").textContent = "Student Messages";
+  $("chatSubheading").textContent = "Choose a student to reply";
+  $("chatConversationList").classList.remove("hidden");
+  $("chatMessages").classList.remove("hidden");
+  $("chatComposer").classList.toggle("hidden", !activeChatUid);
+  $("chatNote").classList.add("hidden");
+  const q = query(collection(db, "conversations"), orderBy("updatedAt", "desc"), limit(200));
+  chatUnsubConversations = onSnapshot(q, snap => {
+    const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    $("chatConversationList").innerHTML = rows.length
+      ? rows.map(c => `<button type="button" class="chat-conversation ${activeChatUid === c.id ? "active" : ""}" data-chat-uid="${safe(c.id)}"><strong>${safe(c.studentName || c.studentEmail || "Student")}</strong><small>${safe(c.lastMessage || "No messages yet")}</small></button>`).join("")
+      : '<p class="chat-empty">No student messages yet.</p>';
+  }, e => {
+    $("chatConversationList").innerHTML = `<p class="chat-empty">${safe(err(e))}</p>`;
+  });
+  $("chatConversationList").onclick = e => {
+    const b = e.target.closest("[data-chat-uid]");
+    if (!b) return;
+    openAdminConversation(b.dataset.chatUid, b.querySelector("strong")?.textContent || "Student");
+  };
+}
+
+function openAdminConversation(uid, name) {
+  if (!isAdmin(auth.currentUser)) return;
+  if (chatUnsubMessages) { chatUnsubMessages(); chatUnsubMessages = null; }
+  activeChatUid = uid;
+  $("chatHeading").textContent = name;
+  $("chatSubheading").textContent = "Conversation with student";
+  $("chatComposer").classList.remove("hidden");
+  $("chatNote").classList.add("hidden");
+  $("chatConversationList").querySelectorAll(".chat-conversation").forEach(b => b.classList.toggle("active", b.dataset.chatUid === uid));
+  const q = query(collection(db, "conversations", uid, "messages"), orderBy("createdAt", "asc"), limit(200));
+  chatUnsubMessages = onSnapshot(q, snap => {
+    const msgs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    drawChatMessages(msgs, true);
+    snap.docs.forEach(d => {
+      const m = d.data();
+      if (m.senderRole === "student" && !m.readByAdmin) updateDoc(d.ref, { readByAdmin: true }).catch(console.warn);
+    });
+  }, e => {
+    $("chatMessages").innerHTML = `<p class="chat-empty">${safe(err(e))}</p>`;
+  });
+}
+
+function drawChatMessages(msgs, admin) {
+  const box = $("chatMessages"), currentUid = auth.currentUser?.uid;
+  const visible = msgs.filter(m => !Array.isArray(m.hiddenFor) || !m.hiddenFor.includes(currentUid));
+  box.innerHTML = visible.length
+    ? visible.map(m => {
+        const mine = admin ? m.senderRole === "admin" : m.senderRole === "student";
+        const time = m.createdAt?.toDate?.().toLocaleString?.() || "";
+        const ticks = admin
+          ? (m.senderRole === "admin"
+              ? (m.readByStudent ? "<span class='chat-ticks read'>✓✓</span>" : "<span class='chat-ticks'>✓</span>")
+              : (m.readByAdmin ? "<span class='chat-ticks read'>✓✓</span>" : ""))
+          : "";
+        const blueDeleted = admin && m.studentDeletedForMe;
+        const edited = m.editedAt ? " · edited" : "";
+        return `<article class="chat-bubble ${mine ? "mine" : "theirs"} ${blueDeleted ? "student-deleted-blue" : ""}" data-message-id="${safe(m.id)}" data-sender-uid="${safe(m.senderUid)}" data-message-text="${safe(m.text)}"><div>${safe(m.text)}</div><small>${safe(time)}${edited} ${ticks}</small></article>`;
+      }).join("")
+    : '<p class="chat-empty">No messages yet. Start the conversation below.</p>';
+  box.scrollTop = box.scrollHeight;
+}
+
+function closeMessageMenu() {
+  const menu = document.getElementById("chatActionMenu");
+  if (menu) menu.remove();
+}
+
+function showMessageMenu(messageId, senderUid, messageText, x, y) {
+  closeMessageMenu();
+  const admin = isAdmin(auth.currentUser), own = senderUid === auth.currentUser?.uid;
+  const menu = document.createElement("div");
+  menu.id = "chatActionMenu";
+  menu.className = "chat-action-menu";
+  const options = [];
+  options.push(`<button type="button" data-message-action="hide">Delete for me</button>`);
+  if (admin) {
+    options.push(`<button type="button" data-message-action="everyone" class="menu-danger">Delete for everyone</button>`);
+    options.push(`<button type="button" data-message-action="edit">Edit message</button>`);
+  } else if (own) {
+    options.push(`<button type="button" data-message-action="edit">Edit message</button>`);
+  }
+  menu.innerHTML = options.join("");
+  document.body.appendChild(menu);
+  const left = Math.max(8, Math.min(x, window.innerWidth - 190));
+  const top = Math.max(8, Math.min(y, window.innerHeight - menu.offsetHeight - 8));
+  menu.style.left = left + "px";
+  menu.style.top = top + "px";
+  menu.addEventListener("click", async e => {
+    const action = e.target.closest("[data-message-action]")?.dataset.messageAction;
+    if (!action) return;
+    closeMessageMenu();
+    const uid = activeChatUid;
+    const ref = doc(db, "conversations", uid, "messages", messageId);
+    try {
+      if (action === "hide") {
+        const patch = { hiddenFor: arrayUnion(auth.currentUser.uid) };
+        if (!admin) patch.studentDeletedForMe = true;
+        await updateDoc(ref, patch);
+      } else if (action === "everyone" && admin) {
+        if (confirm("Delete this message for everyone?")) await deleteDoc(ref);
+      } else if (action === "edit" && (admin || own)) {
+        const next = prompt("Edit message:", messageText);
+        if (next === null) return;
+        const value = next.trim();
+        if (!value) return notice("Message cannot be empty.", true);
+        if (value.length > 2000) return notice("Message must be 2000 characters or fewer.", true);
+        await updateDoc(ref, { text: value, editedAt: serverTimestamp() });
+      }
+    } catch (ex) {
+      notice("Message action failed: " + err(ex), true);
+    }
+  });
+}
+
+async function clearChatForMe() {
+  const user = auth.currentUser, uid = isAdmin(user) ? activeChatUid : user?.uid;
+  if (!user || !uid) return notice("Choose a student conversation first.", true);
+  if (!confirm("Clear this entire chat only for you? The other person will still see their messages.")) return;
   try {
-    const q = query(collection(db, "notifications"), orderBy("createdAt", "desc"), limit(25));
-    const snap = await getDocs(q);
-    if (snap.empty) {
-      listEl.innerHTML = `<p class="muted">No notifications from Admin yet.</p>`;
+    const snap = await getDocs(query(collection(db, "conversations", uid, "messages"), orderBy("createdAt", "asc")));
+    const docs = snap.docs;
+    for (let i = 0; i < docs.length; i += 20) {
+      const batch = docs.slice(i, i + 20).map(d => {
+        const patch = { hiddenFor: arrayUnion(user.uid) };
+        if (!isAdmin(user)) patch.studentDeletedForMe = true;
+        return updateDoc(d.ref, patch);
+      });
+      await Promise.all(batch);
+    }
+    notice("Chat cleared for you.");
+  } catch (ex) {
+    notice("Chat could not be cleared: " + err(ex), true);
+  }
+}
+
+async function sendChatMessage(e) {
+  e.preventDefault();
+  const user = auth.currentUser, textValue = $("chatInput").value.trim();
+  if (!user || !textValue || textValue.length > 2000) return;
+  const admin = isAdmin(user), uid = admin ? activeChatUid : user.uid;
+  if (!uid) {
+    notice("Choose a student conversation first.", true);
+    return;
+  }
+  const btn = $("chatSend");
+  btn.disabled = true;
+  btn.textContent = "Sending…";
+  try {
+    let student = admin ? cachedStudents.find(s => s.uid === uid) : profile;
+    if (!student && admin) student = await getProfile(uid);
+    const msgRef = collection(db, "conversations", uid, "messages");
+    await addDoc(msgRef, {
+      text: textValue,
+      senderUid: user.uid,
+      senderRole: admin ? "admin" : "student",
+      createdAt: serverTimestamp(),
+      readByAdmin: false,
+      readByStudent: false
+    });
+    await setDoc(doc(db, "conversations", uid), {
+      studentUid: uid,
+      studentName: student?.name || "Student",
+      studentEmail: student?.email || "",
+      lastMessage: textValue,
+      lastSenderRole: admin ? "admin" : "student",
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+    $("chatInput").value = "";
+  } catch (ex) {
+    notice("Message could not be sent: " + err(ex), true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Send";
+  }
+}
+
+function setupChatForUser(user) {
+  ensureChatUI();
+  stopChatListeners();
+  $("chatLauncher").classList.toggle("hidden", !user);
+  if (!user) {
+    toggleChat(false);
+    return;
+  }
+  if (isAdmin(user)) {
+    $("chatNote").classList.add("hidden");
+    if (chatIsOpen) loadAdminConversations();
+  } else {
+    openStudentChat();
+    $("chatNote").classList.remove("hidden");
+  }
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && auth.currentUser && !isAdmin(auth.currentUser) && chatIsOpen) openStudentChat();
+});
+
+onAuthStateChanged(auth, async user => {
+  if (!user) {
+    setupChatForUser(null);
+    stopPresence();
+    if (presenceRefreshTimer) {
+      clearInterval(presenceRefreshTimer);
+      presenceRefreshTimer = null;
+    }
+    showView("authView");
+    showForm("loginForm");
+    return;
+  }
+  try {
+    setupChatForUser(user);
+    if (isAdmin(user)) {
+      stopPresence();
+      await renderAdmin();
+      if (presenceRefreshTimer) clearInterval(presenceRefreshTimer);
+      presenceRefreshTimer = setInterval(() => renderAdmin().catch(console.warn), 60000);
       return;
     }
-    listEl.innerHTML = snap.docs
-      .map((d) => {
-        const item = d.data();
-        return `
-        <div class="list-item">
-          <div>
-            <span class="eyebrow blue-text">FROM ADMIN</span>
-            <h4>${item.title || "Announcement"}</h4>
-            <p class="muted">${item.message || ""}</p>
-          </div>
-        </div>`;
-      })
-      .join("");
-  } catch {
-    listEl.innerHTML = `<p class="muted">Unable to load notifications right now.</p>`;
-  }
-}
-
-// Auth State Observer
-onAuthStateChanged(auth, async (user) => {
-  if (!user) {
-    document.body.classList.add("auth-mode");
-    authView?.classList.remove("hidden");
-    adminView?.classList.add("hidden");
-    hideAllStudentSubViews();
-    return;
-  }
-
-  document.body.classList.remove("auth-mode");
-  authView?.classList.add("hidden");
-
-  if (user.email?.toLowerCase() === ADMIN_EMAIL) {
-    hideAllStudentSubViews();
-    adminView?.classList.remove("hidden");
-    if ($("adminEmail")) $("adminEmail").textContent = user.email;
-    return;
-  }
-
-  adminView?.classList.add("hidden");
-  showStudentHome();
-
-  let profile = { name: user.displayName || "Student", email: user.email, status: "pending" };
-  try {
-    const userDoc = await getDoc(doc(db, "users", user.uid));
-    if (userDoc.exists()) {
-      profile = { ...profile, ...userDoc.data() };
+    if (presenceRefreshTimer) {
+      clearInterval(presenceRefreshTimer);
+      presenceRefreshTimer = null;
     }
-  } catch {
-    // Fallback to default profile
+    const p = await getProfile(user.uid);
+    if (!p || p.role !== "student" || p.status !== "approved") {
+      await signOut(auth);
+      showView("authView");
+      showForm("loginForm");
+      notice(p?.status === "pending" ? "Your registration is awaiting administrator approval." : "Account profile not found. Contact the administrator.", true);
+      return;
+    }
+    startPresence(user, p);
+    await renderStudent(p);
+  } catch (ex) {
+    await signOut(auth);
+    showView("authView");
+    showForm("loginForm");
+    notice(err(ex), true);
   }
-
-  if ($("studentWelcome")) $("studentWelcome").textContent = profile.name || "Student account";
-  if ($("studentEmail")) $("studentEmail").textContent = profile.email || user.email || "";
-
-  const statusEl = $("studentStatus");
-  if (statusEl) {
-    const st = (profile.status || "pending").toLowerCase();
-    statusEl.className = `status ${st}`;
-    statusEl.textContent =
-      st === "approved" ? "Approved" : st === "rejected" ? "Rejected" : "Pending approval";
-  }
-
-  await loadMaterials(profile.status || "pending");
 });
