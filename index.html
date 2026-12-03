@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#083e75">
 <meta name="description" content="Niru Study Notes student learning portal">
 <link rel="icon" type="image/png" href="assets/niru-study-notes-logo.png">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 <title>Niru Study Notes</title>
 </head>
 <body class="auth-mode">
@@ -49,7 +49,7 @@
   </div>
 </header>
 
-<!-- Hamburger Menu (☰) Dropdown with exact 4 options -->
+<!-- Hamburger Menu (☰) Dropdown -->
 <div id="headerMenuBackdrop" class="header-menu-backdrop hidden"></div>
 <nav id="headerMenuDropdown" class="header-menu-dropdown hidden" aria-label="Dashboard Menu">
   <button type="button" id="menuHomeOption" class="header-menu-item">
@@ -62,7 +62,11 @@
   </button>
   <button type="button" id="menuResultsOption" class="header-menu-item">
     <span class="menu-item-icon">📢</span>
-    <span>Results &amp; Exam Notifications</span>
+    <span>Exam Results</span>
+  </button>
+  <button type="button" id="menuPasswordOption" class="header-menu-item">
+    <span class="menu-item-icon">🔒</span>
+    <span>Change Password</span>
   </button>
   <button type="button" id="menuSignOutOption" class="header-menu-item menu-item-danger">
     <span class="menu-item-icon">🚪</span>
@@ -142,6 +146,15 @@
       </div>
     </section>
 
+    <!-- Glassmorphism Separator between Your Account and Your Learning Journey -->
+    <div class="learning-glass-separator" role="separator" aria-label="Your learning begins here">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+        <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+      </svg>
+      <span>YOUR LEARNING BEGINS HERE</span>
+    </div>
+
     <!-- 2. Expanded Your Learning Journey Banner -->
     <section class="hero student-dashboard-hero">
       <div class="hero-shade"></div>
@@ -167,15 +180,79 @@
       <div class="semester-tabs" id="studentSemesterTabs"></div>
       <div id="studentMaterials" class="material-grid"></div>
     </section>
+  </section>
 
-    <!-- 4. Password Settings -->
-    <section class="card password-card">
-      <div class="section-icon-heading">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#14233c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-        </svg>
-        <h2>Password settings</h2>
+  <!-- DEDICATED 30-SONG MUSIC SECTION (Opened from Menu -> Music Section) -->
+  <section id="musicCollectionView" class="hidden">
+    <div class="card music-collection-card">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow blue-text">STUDY SOUNDTRACK (30 SONGS)</span>
+          <h2>Music Section</h2>
+        </div>
+        <button id="closeMusicSectionBtn" class="soft-button" type="button">← Back to Home</button>
+      </div>
+
+      <div class="now-playing-banner">
+        <img id="collectionCover" src="assets/built-for-more-cover.jpeg" alt="Current song cover" class="collection-active-cover">
+        <div class="now-playing-meta">
+          <small class="eyebrow blue-text">CURRENT TRACK</small>
+          <strong id="collectionCurrentTitle">1. Built for More (Theme)</strong>
+          <span id="collectionPlaybackState" class="muted small">Select any song below to play</span>
+        </div>
+        <button id="collectionStopBtn" class="soft-button" type="button">■ Stop</button>
+      </div>
+
+      <div id="songListContainer" class="song-list"></div>
+    </div>
+  </section>
+
+  <!-- RESULTS & EXAM NOTIFICATIONS SECTION (Opened from Menu -> Exam Results) -->
+  <section id="resultsPageView" class="hidden">
+    <div class="card results-card">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow blue-text">BENGALURU NORTH UNIVERSITY</span>
+          <h2>University Results &amp; Exam Notifications</h2>
+        </div>
+        <button id="closeResultsSectionBtn" class="soft-button" type="button">← Back to Home</button>
+      </div>
+      <p class="results-lead">Stay updated with the latest university examination notifications, examination timetables and results.</p>
+      <p class="results-sub">Join our official Bengaluru North University WhatsApp Channel to receive the latest updates about examination notifications and results.</p>
+      <div class="results-action-box">
+        <a id="joinWhatsappBtn" class="primary whatsapp-btn" href="https://whatsapp.com/channel/0029Vb6YUcMId7nE9YgS7v2z" target="_blank" rel="noopener noreferrer">Join WhatsApp Channel ↗</a>
+        <p id="whatsappUnavailableMsg" class="muted hidden">The official WhatsApp Channel link is temporarily unavailable.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- STUDENT NOTIFICATIONS VIEW (Opened from Header Notification Bell Icon - View Only) -->
+  <section id="notificationsView" class="hidden">
+    <div class="card notifications-card">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow blue-text">ANNOUNCEMENTS &amp; UPDATES</span>
+          <h2>Notifications</h2>
+        </div>
+        <button id="closeNotificationsBtn" class="soft-button" type="button">← Back to Home</button>
+      </div>
+      <p class="muted">Official notifications and announcements sent by <strong>Admin</strong>.</p>
+      <div id="studentNotificationsList" class="notif-feed-list"></div>
+    </div>
+  </section>
+
+  <!-- CHANGE PASSWORD VIEW (Opened from Menu -> Change Password) -->
+  <section id="passwordSettingsView" class="hidden">
+    <div class="card password-card">
+      <div class="section-head">
+        <div class="section-icon-heading">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#14233c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          <h2>Change Password</h2>
+        </div>
+        <button id="closePasswordSectionBtn" class="soft-button" type="button">← Back to Home</button>
       </div>
       <p class="muted">Change your password after signing in.</p>
       <form id="changePasswordForm" class="inline-form">
@@ -210,65 +287,6 @@
           Update password
         </button>
       </form>
-    </section>
-  </section>
-
-  <!-- DEDICATED 30-SONG MUSIC SECTION (Opened from Menu -> Music Section) -->
-  <section id="musicCollectionView" class="hidden">
-    <div class="card music-collection-card">
-      <div class="section-head">
-        <div>
-          <span class="eyebrow blue-text">STUDY SOUNDTRACK (30 SONGS)</span>
-          <h2>Music Section</h2>
-        </div>
-        <button id="closeMusicSectionBtn" class="soft-button" type="button">← Back to Home</button>
-      </div>
-
-      <div class="now-playing-banner">
-        <img id="collectionCover" src="assets/built-for-more-cover.jpeg" alt="Current song cover" class="collection-active-cover">
-        <div class="now-playing-meta">
-          <small class="eyebrow blue-text">CURRENT TRACK</small>
-          <strong id="collectionCurrentTitle">1. Built for More (Theme)</strong>
-          <span id="collectionPlaybackState" class="muted small">Select any song below to play</span>
-        </div>
-        <button id="collectionStopBtn" class="soft-button" type="button">■ Stop</button>
-      </div>
-
-      <div id="songListContainer" class="song-list"></div>
-    </div>
-  </section>
-
-  <!-- RESULTS & EXAM NOTIFICATIONS SECTION (Opened from Menu -> Results & Exam Notifications) -->
-  <section id="resultsPageView" class="hidden">
-    <div class="card results-card">
-      <div class="section-head">
-        <div>
-          <span class="eyebrow blue-text">BENGALURU NORTH UNIVERSITY</span>
-          <h2>University Results &amp; Exam Notifications</h2>
-        </div>
-        <button id="closeResultsSectionBtn" class="soft-button" type="button">← Back to Home</button>
-      </div>
-      <p class="results-lead">Stay updated with the latest university examination notifications, examination timetables and results.</p>
-      <p class="results-sub">Join our official Bengaluru North University WhatsApp Channel to receive the latest updates about examination notifications and results.</p>
-      <div class="results-action-box">
-        <a id="joinWhatsappBtn" class="primary whatsapp-btn" href="https://whatsapp.com/channel/0029Vb6YUcMId7nE9YgS7v2z" target="_blank" rel="noopener noreferrer">Join WhatsApp Channel ↗</a>
-        <p id="whatsappUnavailableMsg" class="muted hidden">The official WhatsApp Channel link is temporarily unavailable.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- STUDENT NOTIFICATIONS VIEW (Opened from Header Notification Bell Icon - View Only) -->
-  <section id="notificationsView" class="hidden">
-    <div class="card notifications-card">
-      <div class="section-head">
-        <div>
-          <span class="eyebrow blue-text">ANNOUNCEMENTS &amp; UPDATES</span>
-          <h2>Notifications</h2>
-        </div>
-        <button id="closeNotificationsBtn" class="soft-button" type="button">← Back to Home</button>
-      </div>
-      <p class="muted">Official notifications and announcements sent by <strong>Admin</strong>.</p>
-      <div id="studentNotificationsList" class="notif-feed-list"></div>
     </div>
   </section>
 
