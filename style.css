@@ -145,56 +145,20 @@ body.auth-mode .auth-card input{background:rgba(255,255,255,.94);border:1px soli
 body.auth-mode .primary{background:linear-gradient(100deg,#5365ff,#3428e8);border-radius:999px;box-shadow:0 7px 18px rgba(61,67,225,.24);font-weight:700}
 body.auth-mode .text-button{font-weight:700}
 
-/* Student Account Nature Card (Full uncropped image with original aspect ratio) */
-.student-welcome-image{
-  width:100%;
-  margin:18px 0 0;
-  border-radius:22px;
-  overflow:hidden;
-  position:relative;
-  display:grid;
-  align-items:center;
-  background:#062338;
-  box-shadow:0 14px 34px rgba(19,49,78,.18);
-}
-.account-bg-img{
-  grid-area:1 / 1;
-  display:block;
-  width:100%;
-  height:auto;
-  object-fit:contain;
-  image-rendering:auto;
-}
-.account-bg-shade{
-  grid-area:1 / 1;
-  width:100%;
-  height:100%;
-  background:linear-gradient(90deg,rgba(3,22,34,.62),rgba(3,22,34,.22) 65%,rgba(3,22,34,.10));
-  pointer-events:none;
-}
-.account-overlay{
-  grid-area:1 / 1;
-  position:relative;
-  z-index:1;
-  width:100%;
-  display:flex;
-  align-items:center;
-  gap:18px;
-  color:#fff;
-  padding:24px 28px;
-  text-shadow:0 2px 10px rgba(0,0,0,.45);
-}
+/* Student Account Nature Card (Restored exact original first version) */
+.student-welcome-image{min-height:220px;margin:18px 0 0;border-radius:22px;overflow:hidden;position:relative;display:flex;align-items:center;background:linear-gradient(90deg,rgba(3,22,34,.58),rgba(3,22,34,.15)),url("assets/student-dashboard-background.png?v=2") center 52%/cover;box-shadow:0 14px 34px rgba(19,49,78,.18)}
+.account-overlay{width:100%;display:flex;align-items:center;gap:18px;color:#fff;padding:24px 28px;text-shadow:0 2px 10px rgba(0,0,0,.35)}
 .account-avatar{width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.22);border:1.5px solid rgba(255,255,255,.55);display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .account-avatar svg{width:30px;height:30px}
 .account-divider{width:1px;align-self:stretch;background:rgba(255,255,255,.32)}
 .account-info-col{flex:1;min-width:0}
-.account-label{font-size:11px;font-weight:700;letter-spacing:1.2px;opacity:.95}
+.account-label{font-size:11px;font-weight:700;letter-spacing:1.2px;opacity:.9}
 .account-name-row h2{font-size:clamp(22px,3.5vw,30px);margin:4px 0}
 .account-email-line{display:flex;align-items:center;gap:6px;font-size:14px;opacity:.95;margin-bottom:10px}
-.account-email-line p{margin:0;word-break:break-all}
+.account-email-line p{margin:0}
 .account-email-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.account-signout{background:rgba(255,255,255,.22);color:#fff;border:1px solid rgba(255,255,255,.45);padding:7px 13px;font-size:13px;display:inline-flex;align-items:center;gap:6px}
-.account-signout:hover{background:rgba(255,255,255,.34)}
+.account-signout{background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.4);padding:7px 13px;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+.account-signout:hover{background:rgba(255,255,255,.32)}
 
 /* Modern Glassmorphism Separator between Your Account and Your Learning Journey */
 .learning-glass-separator{
@@ -297,164 +261,4 @@ body.auth-mode .text-button{font-weight:700}
 @media(max-width:650px){
   .floating-music-player{
     left:12px;
-    right:12px;
-    bottom:calc(12px + env(safe-area-inset-bottom,0px));
-    width:auto;
-    max-width:none;
-    padding:10px 12px;
-  }
-  .fmp-btn{padding:6px 4px;font-size:11px}
-}
-
-/* Full-Screen Messaging Interface (Student & Admin Real-Time Chat) */
-body.chat-open{overflow:hidden}
-.chat-launcher{display:none!important}
-.chat-panel{
-  position:fixed;
-  inset:0;
-  width:100vw;
-  height:100vh;
-  height:100dvh;
-  max-width:none;
-  max-height:none;
-  border-radius:0;
-  border:0;
-  box-shadow:none;
-  background:#f4f8ff;
-  display:flex;
-  flex-direction:column;
-  overflow:hidden;
-  z-index:80;
-  padding-top:env(safe-area-inset-top,0px);
-  padding-bottom:env(safe-area-inset-bottom,0px);
-}
-.chat-header{
-  background:#083e75;
-  color:#fff;
-  padding:14px 18px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-  flex-shrink:0;
-  box-shadow:0 2px 10px rgba(8,25,48,.18);
-}
-.chat-header-left{display:flex;align-items:center;gap:12px;min-width:0;flex:1}
-.chat-back-btn{
-  display:inline-flex;
-  align-items:center;
-  gap:6px;
-  background:rgba(255,255,255,.16);
-  border:1px solid rgba(255,255,255,.28);
-  color:#fff;
-  border-radius:10px;
-  padding:8px 12px;
-  font-size:13.5px;
-  font-weight:700;
-  cursor:pointer;
-  white-space:nowrap;
-  flex-shrink:0;
-}
-.chat-back-btn:hover,.chat-back-btn:active{background:rgba(255,255,255,.26)}
-.chat-header-titles{min-width:0;flex:1}
-.chat-header-titles strong{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chat-header small{display:block;color:#d8e6ff;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chat-header-actions{display:flex;gap:8px;flex-shrink:0}
-.chat-header-actions button{background:rgba(255,255,255,.16);border:0;color:#fff;width:36px;height:36px;border-radius:10px;cursor:pointer;font-size:19px;display:inline-flex;align-items:center;justify-content:center}
-.chat-header-actions button:hover{background:rgba(255,255,255,.26)}
-.chat-header-menu{position:absolute;top:calc(62px + env(safe-area-inset-top,0px));right:16px;background:#fff;border:1px solid #dbe5f4;border-radius:12px;box-shadow:0 12px 28px rgba(18,44,83,.2);padding:6px;z-index:85;min-width:190px}
-.chat-header-menu button{width:100%;text-align:left;padding:10px 12px;border:0;background:transparent;color:#b42332;font-weight:600;cursor:pointer;border-radius:8px}
-.chat-header-menu button:hover{background:#ffeded}
-.chat-body-shell{flex:1;min-height:0;display:flex;flex-direction:column;width:100%;max-width:960px;margin:0 auto;background:#fff;border-left:1px solid #dbe5f4;border-right:1px solid #dbe5f4}
-.chat-conversation-list{max-height:190px;overflow-y:auto;border-bottom:1px solid #dbe5f4;background:#f8fbff;flex-shrink:0}
-.chat-conversation{width:100%;text-align:left;padding:12px 16px;border:0;border-bottom:1px solid #edf2fa;background:transparent;cursor:pointer;display:block}
-.chat-conversation:hover{background:#f0f5ff}
-.chat-conversation.active{background:#e9effc;border-left:4px solid #0d4fd0}
-.chat-conversation small{display:block;color:#7183a0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
-.chat-messages{flex:1;min-height:0;overflow-y:auto;padding:18px 16px;display:flex;flex-direction:column;gap:10px;background:#f4f8ff}
-.chat-bubble{max-width:min(78%,560px);padding:11px 14px;border-radius:15px;font-size:14.5px;word-break:break-word;box-shadow:0 2px 6px rgba(18,44,83,.05)}
-.chat-bubble.mine{align-self:flex-end;background:#0d4fd0;color:#fff;border-bottom-right-radius:4px}
-.chat-bubble.theirs{align-self:flex-start;background:#fff;border:1px solid #dbe5f4;color:#1c2d49;border-bottom-left-radius:4px}
-.chat-bubble.student-deleted-blue{border-color:#5365ff;background:#eef2ff}
-.chat-bubble small{display:block;font-size:11px;opacity:.78;margin-top:4px}
-.chat-composer{display:flex;gap:10px;padding:12px 14px;border-top:1px solid #dbe5f4;background:#fff;flex-shrink:0}
-.chat-composer textarea{flex:1;resize:none;padding:10px 12px;border:1px solid #cdd9eb;border-radius:12px;font-family:inherit;font-size:14.5px}
-.chat-composer button{background:#0d4fd0;color:#fff;border:0;border-radius:12px;padding:0 20px;font-weight:700;cursor:pointer}
-.chat-composer button:hover{background:#073eaa}
-.chat-note{margin:0;padding:8px 16px 10px;font-size:11.5px;color:#7183a0;background:#fbfdff;border-top:1px solid #edf2fa;flex-shrink:0}
-.chat-empty{text-align:center;color:#7183a0;font-size:14px;margin:24px 0}
-.chat-action-menu{position:fixed;z-index:95;background:#fff;border:1px solid #dbe5f4;border-radius:10px;box-shadow:0 12px 28px rgba(0,0,0,.22);padding:5px;display:grid;gap:2px;min-width:165px}
-.chat-action-menu button{border:0;background:transparent;text-align:left;padding:9px 12px;border-radius:7px;cursor:pointer;color:#1c2d49;font-size:13px}
-.chat-action-menu button:hover{background:#edf3ff}
-.chat-action-menu .menu-danger{color:#b42332}
-
-@media(max-width:960px){
-  .chat-body-shell{border-left:0;border-right:0}
-}
-
-@media(max-width:650px){
-  body.auth-mode #authView{padding:20px 13px;background-attachment:scroll}
-  body.auth-mode .auth-card{padding:24px 20px}
-  .student-welcome-image{margin:14px 0 0;border-radius:18px}
-  .account-overlay{padding:14px 16px;gap:11px}
-  .account-avatar{width:42px;height:42px}
-  .account-avatar svg{width:22px;height:22px}
-  .account-label{font-size:10px}
-  .account-name-row h2{font-size:clamp(17px,4.8vw,22px);margin:2px 0}
-  .account-email-line{font-size:12px;margin-bottom:6px}
-  .account-signout{padding:5px 10px;font-size:12px}
-  .learning-glass-separator{height:38px;margin:12px 0;padding:0 12px;font-size:11px;letter-spacing:1px;gap:6px}
-  .chat-header{padding:11px 12px}
-  .chat-back-btn{padding:7px 10px;font-size:13px}
-  .chat-header-titles strong{font-size:15.5px}
-  .chat-bubble{max-width:85%}
-}
-
-/* Keep the existing Learning Journey image in its original 16:9 landscape
-   proportion on phones. Only this banner is changed; other hero sections
-   and the account background retain their existing layout. */
-@media (max-width: 650px) {
-  .student-dashboard-hero {
-    width: 100%;
-    height: auto;
-    min-height: 0;
-    aspect-ratio: 16 / 9;
-    background-image: url("assets/nature-sunrise-background.png");
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
-    align-items: center;
-  }
-
-  .student-dashboard-hero .hero-shade {
-    background: linear-gradient(
-      90deg,
-      rgba(0, 0, 0, .10),
-      rgba(0, 0, 0, .02) 55%,
-      transparent
-    );
-  }
-
-  .student-dashboard-hero .hero-copy {
-    width: 100%;
-    max-width: 100%;
-    padding: 12px 16px;
-  }
-
-  .student-dashboard-hero .eyebrow {
-    font-size: 10px;
-    letter-spacing: 1px;
-  }
-
-  .student-dashboard-hero h2 {
-    font-size: clamp(20px, 6vw, 28px);
-    line-height: 1.05;
-    margin: 7px 0;
-  }
-
-  .student-dashboard-hero p {
-    font-size: clamp(11px, 3.1vw, 14px);
-    line-height: 1.25;
-    margin: 4px 0;
-  }
-}
+    right:12
