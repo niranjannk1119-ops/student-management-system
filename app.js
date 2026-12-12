@@ -67,8 +67,15 @@ function showView(which) {
   }
 }
 
+function returnToPrimaryDashboard() {
+  if (isAdmin(auth.currentUser)) {
+    showView("adminView");
+  } else {
+    showView("studentView");
+  }
+}
+
 function updateHeaderMenuRole(adminMode) {
-  document.querySelectorAll(".student-only-menu").forEach(el => el.classList.toggle("hidden", adminMode));
   document.querySelectorAll(".admin-only-menu").forEach(el => el.classList.toggle("hidden", !adminMode));
 }
 
@@ -175,7 +182,8 @@ async function renderStudent(profileData) {
 async function renderAdmin() {
   updateHeaderMenuRole(true);
   showView("adminView");
-  $("adminEmail").textContent = auth.currentUser?.email || "";
+  if ($("adminWelcome")) $("adminWelcome").textContent = "Administrator account";
+  if ($("adminEmail")) $("adminEmail").textContent = auth.currentUser?.email || "";
   const [users, presenceSnap, materials] = await Promise.all([
     getDocs(query(collection(db, "users"), limit(500))),
     getDocs(query(collection(db, "presence"), limit(500))),
@@ -294,11 +302,7 @@ $("headerMenuBackdrop")?.addEventListener("click", closeHeaderMenu);
 
 $("menuHomeOption")?.addEventListener("click", () => {
   closeHeaderMenu();
-  if (isAdmin(auth.currentUser)) {
-    showView("adminView");
-  } else {
-    showView("studentView");
-  }
+  returnToPrimaryDashboard();
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 
@@ -323,13 +327,6 @@ $("menuPasswordOption")?.addEventListener("click", () => {
 });
 
 // Administrator Three-Line Menu (☰) Options
-$("menuAdminHomeOption")?.addEventListener("click", () => {
-  closeHeaderMenu();
-  if (!isAdmin(auth.currentUser)) return;
-  showView("adminView");
-  window.scrollTo({ top: 0, behavior: "smooth" });
-});
-
 $("menuAdminNotifUpdatesOption")?.addEventListener("click", async () => {
   closeHeaderMenu();
   if (!isAdmin(auth.currentUser)) return;
@@ -385,10 +382,10 @@ $("headerMsgBtn")?.addEventListener("click", () => {
   toggleChat(true);
 });
 
-$("closeMusicSectionBtn")?.addEventListener("click", () => showView("studentView"));
-$("closeResultsSectionBtn")?.addEventListener("click", () => showView("studentView"));
-$("closeNotificationsBtn")?.addEventListener("click", () => showView("studentView"));
-$("closePasswordSectionBtn")?.addEventListener("click", () => showView("studentView"));
+$("closeMusicSectionBtn")?.addEventListener("click", returnToPrimaryDashboard);
+$("closeResultsSectionBtn")?.addEventListener("click", returnToPrimaryDashboard);
+$("closeNotificationsBtn")?.addEventListener("click", returnToPrimaryDashboard);
+$("closePasswordSectionBtn")?.addEventListener("click", returnToPrimaryDashboard);
 
 // Notifications & WhatsApp Link Helpers
 async function loadStudentNotifications() {
@@ -1151,7 +1148,7 @@ function showAdminStudentListScreen() {
   if (chatUnsubMessages) { chatUnsubMessages(); chatUnsubMessages = null; }
   activeChatUid = null;
   adminChatViewMode = "list";
-  $("chatBackBtn").textContent = "← Back to Dashboard";
+  $("chatBackBtn").textContent = "← Back to Home";
   $("chatMenuBtn")?.classList.add("hidden");
   $("chatHeading").textContent = "Student Messages";
   $("chatSubheading").textContent = "Select a student to open private chat";
@@ -1169,7 +1166,6 @@ function loadAdminConversations() {
   chatUnsubConversations = onSnapshot(q, snap => {
     const convMap = new Map(snap.docs.map(d => [d.id, { id: d.id, ...d.data() }]));
 
-    // Combine all registered students with any conversation records so every student appears
     const mergedMap = new Map();
     cachedStudents.forEach(s => {
       const conv = convMap.get(s.uid);
@@ -1245,7 +1241,6 @@ function openAdminConversation(uid, name) {
   $("chatComposer").classList.remove("hidden");
   $("chatNote").classList.add("hidden");
 
-  // Clear unread indicator on the conversation summary when Admin opens it
   setDoc(doc(db, "conversations", uid), { unreadByAdmin: false }, { merge: true }).catch(console.warn);
 
   const q = query(collection(db, "conversations", uid, "messages"), orderBy("createdAt", "asc"), limit(200));
