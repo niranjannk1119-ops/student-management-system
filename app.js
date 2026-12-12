@@ -67,7 +67,13 @@ function showView(which) {
   }
 }
 
+function updateHeaderMenuRole(adminMode) {
+  document.querySelectorAll(".student-only-menu").forEach(el => el.classList.toggle("hidden", adminMode));
+  document.querySelectorAll(".admin-only-menu").forEach(el => el.classList.toggle("hidden", !adminMode));
+}
+
 function openHeaderMenu() {
+  updateHeaderMenuRole(isAdmin(auth.currentUser));
   $("headerMenuBackdrop")?.classList.remove("hidden");
   $("headerMenuDropdown")?.classList.remove("hidden");
 }
@@ -75,6 +81,16 @@ function openHeaderMenu() {
 function closeHeaderMenu() {
   $("headerMenuBackdrop")?.classList.add("hidden");
   $("headerMenuDropdown")?.classList.add("hidden");
+}
+
+function scrollToAdminSection(sectionId) {
+  showView("adminView");
+  const target = $(sectionId);
+  if (target) {
+    target.scrollIntoView({ behavior: "smooth", block: "start" });
+  } else {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 }
 
 function validPhone(p) {
@@ -127,6 +143,7 @@ function renderMaterialCards(target, items, semester, admin = false) {
 
 async function renderStudent(profileData) {
   profile = profileData;
+  updateHeaderMenuRole(false);
   $("studentWelcome").textContent = profileData.name || "Student account";
   $("studentEmail").textContent = profileData.email || "";
   const approved = profileData.status === "approved";
@@ -156,6 +173,7 @@ async function renderStudent(profileData) {
 }
 
 async function renderAdmin() {
+  updateHeaderMenuRole(true);
   showView("adminView");
   $("adminEmail").textContent = auth.currentUser?.email || "";
   const [users, presenceSnap, materials] = await Promise.all([
@@ -189,7 +207,7 @@ async function renderAdmin() {
   $("adminMaterials").innerHTML = materials.length
     ? materials.map(m => `<div class="list-item"><div><strong>${safe(m.title)}</strong><p>Semester ${safe(m.semester)}</p></div><div class="actions"><a href="${safe(m.url)}" target="_blank" rel="noopener">Open PDF</a><button class="danger" data-delete-material="${safe(m.id)}">Delete</button></div></div>`).join("")
     : '<div class="list-item">No materials added yet.</div>';
-  await loadAdminNotifications();
+  await Promise.all([loadAdminNotifications(), loadWhatsappChannelLink()]);
   showView("adminView");
 }
 
@@ -304,6 +322,42 @@ $("menuPasswordOption")?.addEventListener("click", () => {
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 
+// Administrator Three-Line Menu (☰) Options
+$("menuAdminHomeOption")?.addEventListener("click", () => {
+  closeHeaderMenu();
+  if (!isAdmin(auth.currentUser)) return;
+  showView("adminView");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+$("menuAdminNotifUpdatesOption")?.addEventListener("click", async () => {
+  closeHeaderMenu();
+  if (!isAdmin(auth.currentUser)) return;
+  await loadAdminNotifications();
+  scrollToAdminSection("adminNotificationsSection");
+});
+
+$("menuAdminMaterialsUpdatesOption")?.addEventListener("click", () => {
+  closeHeaderMenu();
+  if (!isAdmin(auth.currentUser)) return;
+  scrollToAdminSection("adminMaterialsUpdateSection");
+});
+
+$("menuAdminLoginHistoryOption")?.addEventListener("click", async () => {
+  closeHeaderMenu();
+  if (!isAdmin(auth.currentUser)) return;
+  scrollToAdminSection("presenceDashboard");
+  await showPresenceList("all");
+});
+
+$("menuAdminWhatsappLinkOption")?.addEventListener("click", async () => {
+  closeHeaderMenu();
+  if (!isAdmin(auth.currentUser)) return;
+  await loadWhatsappChannelLink();
+  scrollToAdminSection("adminWhatsappSettingsSection");
+  $("whatsappChannelUrlInput")?.focus();
+});
+
 $("menuSignOutOption")?.addEventListener("click", async () => {
   closeHeaderMenu();
   stopTrackPlayback();
@@ -315,6 +369,11 @@ $("menuSignOutOption")?.addEventListener("click", async () => {
 
 $("headerNotifBtn")?.addEventListener("click", async () => {
   closeHeaderMenu();
+  if (isAdmin(auth.currentUser)) {
+    await loadAdminNotifications();
+    scrollToAdminSection("adminNotificationsSection");
+    return;
+  }
   showView("notificationsView");
   await loadStudentNotifications();
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -369,15 +428,23 @@ async function loadAdminNotifications() {
 async function loadWhatsappChannelLink() {
   const btn = $("joinWhatsappBtn");
   const unavail = $("whatsappUnavailableMsg");
-  if (!btn) return;
   try {
     const snap = await getDoc(doc(db, "settings", "university"));
     if (snap.exists() && snap.data().whatsappUrl) {
-      const url = snap.data().whatsappUrl;
-      btn.href = url;
-      btn.classList.remove("hidden");
-      unavail?.classList.add("hidden");
-      if ($("whatsappChannelUrlInput")) $("whatsappChannelUrlInput").value = url;
+      const url = snap.data().whatsappUrl.trim();
+      if (btn) {
+        if (url) {
+          btn.href = url;
+          btn.classList.remove("hidden");
+          unavail?.classList.add("hidden");
+        } else {
+          btn.classList.add("hidden");
+          unavail?.classList.remove("hidden");
+        }
+      }
+      if ($("whatsappChannelUrlInput") && url) {
+        $("whatsappChannelUrlInput").value = url;
+      }
     }
   } catch (ex) {
     console.warn("Could not fetch WhatsApp link:", ex);
@@ -420,7 +487,11 @@ $("whatsappSettingsForm")?.addEventListener("submit", async e => {
   try {
     const url = $("whatsappChannelUrlInput").value.trim();
     await setDoc(doc(db, "settings", "university"), { whatsappUrl: url, updatedAt: serverTimestamp() }, { merge: true });
-    if ($("joinWhatsappBtn")) $("joinWhatsappBtn").href = url;
+    if ($("joinWhatsappBtn")) {
+      $("joinWhatsappBtn").href = url;
+      $("joinWhatsappBtn").classList.remove("hidden");
+      $("whatsappUnavailableMsg")?.classList.add("hidden");
+    }
     notice("WhatsApp Channel link saved.");
   } catch (ex) {
     notice(err(ex), true);
@@ -929,6 +1000,7 @@ function renderSongCollectionList() {
 // ---------------- Ask the Admin: real-time student/admin messaging (Full-Screen) ----------------
 let chatUnsubMessages = null, chatUnsubConversations = null, chatUnsubUnread = null, activeChatUid = null;
 let chatIsOpen = false;
+let adminChatViewMode = "list"; // "list" | "conversation"
 
 function updateHeaderUnreadBadge(count) {
   const badge = $("headerUnreadBadge");
@@ -967,7 +1039,13 @@ function ensureChatUI() {
    </div>
   </section>`);
 
-  $("chatBackBtn").onclick = () => toggleChat(false);
+  $("chatBackBtn").onclick = () => {
+    if (isAdmin(auth.currentUser) && adminChatViewMode === "conversation") {
+      showAdminStudentListScreen();
+      return;
+    }
+    toggleChat(false);
+  };
   $("chatMenuBtn").onclick = () => $("chatHeaderMenu").classList.toggle("hidden");
   $("chatHeaderMenu").addEventListener("click", async e => {
     const action = e.target.closest("[data-chat-action]")?.dataset.chatAction;
@@ -1015,8 +1093,11 @@ function toggleChat(open) {
 
   if (open && auth.currentUser) {
     if (isAdmin(auth.currentUser)) {
+      showAdminStudentListScreen();
       loadAdminConversations();
     } else {
+      $("chatBackBtn").textContent = "← Back to Home";
+      $("chatMenuBtn")?.classList.remove("hidden");
       openStudentChat();
     }
   }
@@ -1027,12 +1108,15 @@ function stopChatListeners() {
   if (chatUnsubConversations) { chatUnsubConversations(); chatUnsubConversations = null; }
   if (chatUnsubUnread) { chatUnsubUnread(); chatUnsubUnread = null; }
   activeChatUid = null;
+  adminChatViewMode = "list";
   updateHeaderUnreadBadge(0);
 }
 
 function openStudentChat() {
   if (!auth.currentUser) return;
   if (chatUnsubMessages) { chatUnsubMessages(); chatUnsubMessages = null; }
+  $("chatBackBtn").textContent = "← Back to Home";
+  $("chatMenuBtn")?.classList.remove("hidden");
   $("chatHeading").textContent = "Ask the Admin";
   $("chatSubheading").textContent = "Private conversation with the administrator";
   $("chatConversationList").classList.add("hidden");
@@ -1063,28 +1147,86 @@ function openStudentChat() {
   });
 }
 
+function showAdminStudentListScreen() {
+  if (chatUnsubMessages) { chatUnsubMessages(); chatUnsubMessages = null; }
+  activeChatUid = null;
+  adminChatViewMode = "list";
+  $("chatBackBtn").textContent = "← Back to Dashboard";
+  $("chatMenuBtn")?.classList.add("hidden");
+  $("chatHeading").textContent = "Student Messages";
+  $("chatSubheading").textContent = "Select a student to open private chat";
+  $("chatConversationList").classList.remove("hidden");
+  $("chatMessages").classList.add("hidden");
+  $("chatComposer").classList.add("hidden");
+  $("chatNote").classList.add("hidden");
+}
+
 function loadAdminConversations() {
   if (!isAdmin(auth.currentUser)) return;
   if (chatUnsubConversations) chatUnsubConversations();
-  $("chatHeading").textContent = activeChatUid ? $("chatHeading").textContent : "Student Messages";
-  $("chatSubheading").textContent = activeChatUid ? "Conversation with student" : "Choose a student to reply";
-  $("chatConversationList").classList.remove("hidden");
-  $("chatMessages").classList.remove("hidden");
-  $("chatComposer").classList.toggle("hidden", !activeChatUid);
-  $("chatNote").classList.add("hidden");
+
   const q = query(collection(db, "conversations"), orderBy("updatedAt", "desc"), limit(200));
   chatUnsubConversations = onSnapshot(q, snap => {
-    const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const convMap = new Map(snap.docs.map(d => [d.id, { id: d.id, ...d.data() }]));
+
+    // Combine all registered students with any conversation records so every student appears
+    const mergedMap = new Map();
+    cachedStudents.forEach(s => {
+      const conv = convMap.get(s.uid);
+      mergedMap.set(s.uid, {
+        uid: s.uid,
+        studentName: conv?.studentName || s.name || s.email || "Student",
+        studentEmail: conv?.studentEmail || s.email || "",
+        lastMessage: conv?.lastMessage || "No messages yet",
+        lastSenderRole: conv?.lastSenderRole || "",
+        updatedAtMs: conv?.updatedAt?.toMillis?.() || 0,
+        hasUnread: conv?.lastSenderRole === "student" && conv?.unreadByAdmin === true
+      });
+    });
+
+    convMap.forEach((conv, uid) => {
+      if (!mergedMap.has(uid)) {
+        mergedMap.set(uid, {
+          uid,
+          studentName: conv.studentName || conv.studentEmail || "Student",
+          studentEmail: conv.studentEmail || "",
+          lastMessage: conv.lastMessage || "No messages yet",
+          lastSenderRole: conv.lastSenderRole || "",
+          updatedAtMs: conv.updatedAt?.toMillis?.() || 0,
+          hasUnread: conv.lastSenderRole === "student" && conv.unreadByAdmin === true
+        });
+      }
+    });
+
+    const rows = Array.from(mergedMap.values()).sort((a, b) => {
+      if (b.updatedAtMs !== a.updatedAtMs) return b.updatedAtMs - a.updatedAtMs;
+      return a.studentName.localeCompare(b.studentName);
+    });
+
+    const unreadChatsCount = rows.filter(r => r.hasUnread).length;
+    updateHeaderUnreadBadge(unreadChatsCount);
+
     $("chatConversationList").innerHTML = rows.length
-      ? rows.map(c => `<button type="button" class="chat-conversation ${activeChatUid === c.id ? "active" : ""}" data-chat-uid="${safe(c.id)}"><strong>${safe(c.studentName || c.studentEmail || "Student")}</strong><small>${safe(c.lastMessage || "No messages yet")}</small></button>`).join("")
-      : '<p class="chat-empty">No student messages yet.</p>';
+      ? rows.map(c => `
+          <button type="button" class="chat-conversation ${activeChatUid === c.uid ? "active" : ""}" data-chat-uid="${safe(c.uid)}" data-chat-name="${safe(c.studentName)}">
+            <div class="chat-conv-main">
+              <strong>${safe(c.studentName)}</strong>
+              <small>${safe(c.lastMessage)}</small>
+            </div>
+            <div class="chat-conv-meta">
+              ${c.hasUnread ? `<span class="chat-conv-unread" title="Unread message">New</span>` : ""}
+              <span class="chat-conv-arrow" aria-hidden="true">›</span>
+            </div>
+          </button>`).join("")
+      : '<p class="chat-empty">No students available yet.</p>';
   }, e => {
     $("chatConversationList").innerHTML = `<p class="chat-empty">${safe(err(e))}</p>`;
   });
+
   $("chatConversationList").onclick = e => {
     const b = e.target.closest("[data-chat-uid]");
     if (!b) return;
-    openAdminConversation(b.dataset.chatUid, b.querySelector("strong")?.textContent || "Student");
+    openAdminConversation(b.dataset.chatUid, b.dataset.chatName || b.querySelector("strong")?.textContent || "Student");
   };
 }
 
@@ -1092,18 +1234,27 @@ function openAdminConversation(uid, name) {
   if (!isAdmin(auth.currentUser)) return;
   if (chatUnsubMessages) { chatUnsubMessages(); chatUnsubMessages = null; }
   activeChatUid = uid;
+  adminChatViewMode = "conversation";
+
+  $("chatBackBtn").textContent = "← Students";
+  $("chatMenuBtn")?.classList.remove("hidden");
   $("chatHeading").textContent = name;
-  $("chatSubheading").textContent = "Conversation with student";
+  $("chatSubheading").textContent = "Private conversation with student";
+  $("chatConversationList").classList.add("hidden");
+  $("chatMessages").classList.remove("hidden");
   $("chatComposer").classList.remove("hidden");
   $("chatNote").classList.add("hidden");
-  $("chatConversationList").querySelectorAll(".chat-conversation").forEach(b => b.classList.toggle("active", b.dataset.chatUid === uid));
+
+  // Clear unread indicator on the conversation summary when Admin opens it
+  setDoc(doc(db, "conversations", uid), { unreadByAdmin: false }, { merge: true }).catch(console.warn);
+
   const q = query(collection(db, "conversations", uid, "messages"), orderBy("createdAt", "asc"), limit(200));
   chatUnsubMessages = onSnapshot(q, snap => {
     const msgs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     drawChatMessages(msgs, true);
     snap.docs.forEach(d => {
       const m = d.data();
-      if (m.senderRole === "student" && !m.readByAdmin && chatIsOpen) {
+      if (m.senderRole === "student" && !m.readByAdmin && chatIsOpen && adminChatViewMode === "conversation") {
         updateDoc(d.ref, { readByAdmin: true }).catch(console.warn);
       }
     });
@@ -1235,6 +1386,7 @@ async function sendChatMessage(e) {
       studentEmail: student?.email || "",
       lastMessage: textValue,
       lastSenderRole: admin ? "admin" : "student",
+      unreadByAdmin: !admin,
       updatedAt: serverTimestamp()
     }, { merge: true });
     $("chatInput").value = "";
@@ -1280,14 +1432,15 @@ onAuthStateChanged(auth, async user => {
     return;
   }
   try {
-    setupChatForUser(user);
     if (isAdmin(user)) {
       stopPresence();
       await renderAdmin();
+      setupChatForUser(user);
       if (presenceRefreshTimer) clearInterval(presenceRefreshTimer);
       presenceRefreshTimer = setInterval(() => renderAdmin().catch(console.warn), 60000);
       return;
     }
+    setupChatForUser(user);
     if (presenceRefreshTimer) {
       clearInterval(presenceRefreshTimer);
       presenceRefreshTimer = null;
