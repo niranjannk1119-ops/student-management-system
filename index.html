@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#083e75">
 <meta name="description" content="Niru Study Notes student learning portal">
 <link rel="icon" type="image/png" href="assets/niru-study-notes-logo.png">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
 <title>Niru Study Notes</title>
 </head>
 <body class="auth-mode">
@@ -52,22 +52,46 @@
 <!-- Hamburger Menu (☰) Dropdown -->
 <div id="headerMenuBackdrop" class="header-menu-backdrop hidden"></div>
 <nav id="headerMenuDropdown" class="header-menu-dropdown hidden" aria-label="Dashboard Menu">
-  <button type="button" id="menuHomeOption" class="header-menu-item">
+  <!-- Student Menu Options -->
+  <button type="button" id="menuHomeOption" class="header-menu-item student-only-menu">
     <span class="menu-item-icon">🏠</span>
     <span>Home Page</span>
   </button>
-  <button type="button" id="menuMusicOption" class="header-menu-item">
+  <button type="button" id="menuMusicOption" class="header-menu-item student-only-menu">
     <span class="menu-item-icon">🎵</span>
     <span>Music Section</span>
   </button>
-  <button type="button" id="menuResultsOption" class="header-menu-item">
+  <button type="button" id="menuResultsOption" class="header-menu-item student-only-menu">
     <span class="menu-item-icon">📢</span>
     <span>Exam Results</span>
   </button>
-  <button type="button" id="menuPasswordOption" class="header-menu-item">
+  <button type="button" id="menuPasswordOption" class="header-menu-item student-only-menu">
     <span class="menu-item-icon">🔒</span>
     <span>Change Password</span>
   </button>
+
+  <!-- Administrator Menu Options (Directly above Sign Out) -->
+  <button type="button" id="menuAdminHomeOption" class="header-menu-item admin-only-menu hidden">
+    <span class="menu-item-icon">🏠</span>
+    <span>Admin Dashboard</span>
+  </button>
+  <button type="button" id="menuAdminNotifUpdatesOption" class="header-menu-item admin-only-menu hidden">
+    <span class="menu-item-icon">🔔</span>
+    <span>Notification Updates</span>
+  </button>
+  <button type="button" id="menuAdminMaterialsUpdatesOption" class="header-menu-item admin-only-menu hidden">
+    <span class="menu-item-icon">📚</span>
+    <span>Student Materials Updates</span>
+  </button>
+  <button type="button" id="menuAdminLoginHistoryOption" class="header-menu-item admin-only-menu hidden">
+    <span class="menu-item-icon">🕒</span>
+    <span>Login History</span>
+  </button>
+  <button type="button" id="menuAdminWhatsappLinkOption" class="header-menu-item admin-only-menu hidden">
+    <span class="menu-item-icon">🔗</span>
+    <span>WhatsApp Channel Link Update</span>
+  </button>
+
   <button type="button" id="menuSignOutOption" class="header-menu-item menu-item-danger">
     <span class="menu-item-icon">🚪</span>
     <span>Sign Out</span>
@@ -295,7 +319,7 @@
     <div class="card section-head"><div><span class="eyebrow blue-text">YOUR ACCOUNT</span><h2>Administrator account</h2><p id="adminEmail" class="muted"></p><p>Administrator access configured.</p></div><button id="adminLogout" class="soft-button">Sign Out</button></div>
 
     <!-- Admin Notification & Announcement Management -->
-    <section class="card">
+    <section class="card" id="adminNotificationsSection">
       <span class="eyebrow blue-text">ADMIN NOTIFICATIONS &amp; ANNOUNCEMENTS</span>
       <h2>Send Notification to Students</h2>
       <p class="muted">Send notifications or general announcements to all students. Sender displays clearly as <strong>Admin</strong>.</p>
@@ -308,22 +332,26 @@
       <div id="adminNotificationsList" class="list"></div>
     </section>
 
-    <section class="card"><span class="eyebrow blue-text">YOUR STUDY SPACE</span><h2>Study Library</h2><p class="muted">Manage materials published for students.</p><div class="semester-tabs" id="adminSemesterTabs"></div><div id="adminMaterialCards" class="material-grid"></div></section>
-    <section class="card">
+    <section class="card" id="adminStudyLibrarySection"><span class="eyebrow blue-text">YOUR STUDY SPACE</span><h2>Study Library</h2><p class="muted">Manage materials published for students.</p><div class="semester-tabs" id="adminSemesterTabs"></div><div id="adminMaterialCards" class="material-grid"></div></section>
+    <section class="card" id="adminStudentManagementSection">
       <div class="section-head"><div><span class="eyebrow blue-text">ADMINISTRATOR PANEL</span><h2>Student Management</h2><p class="muted">Review registrations and manage resources.</p></div><button id="refreshAdmin" class="soft-button">Refresh list</button></div>
       <p id="studentCounts" class="muted"></p><div class="status-tabs"><button data-status="pending" class="tab active">Pending</button><button data-status="approved" class="tab">Approved</button><button data-status="rejected" class="tab">Rejected</button></div><div id="studentList" class="list"></div>
-      <hr><h2>Add Study Material</h2><p class="muted">Publish a PDF link for your students. Make sure the Drive link is accessible to them.</p>
-      <form id="addMaterialForm" class="material-form">
-        <label>PDF title<input id="materialTitle" placeholder="e.g. Laws of Thermodynamics" required></label>
-        <label>Semester<select id="materialSemester" required><option value="">Choose semester</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
-        <label class="wide">PDF URL<input id="materialUrl" type="url" placeholder="https://drive.google.com/..." required></label>
-        <button class="primary wide" type="submit">Add PDF to Library</button>
-      </form>
-      <hr><h2>University Results &amp; Exam Notifications Link</h2><p class="muted">Manage the official Bengaluru North University WhatsApp Channel link for students.</p>
-      <form id="whatsappSettingsForm" class="material-form">
-        <label class="wide">Official WhatsApp Channel URL<input id="whatsappChannelUrlInput" type="url" value="https://whatsapp.com/channel/0029Vb6YUcMId7nE9YgS7v2z" placeholder="https://whatsapp.com/channel/..." required></label>
-        <button class="primary wide" type="submit">Save WhatsApp Channel Link</button>
-      </form>
+      <div id="adminMaterialsUpdateSection">
+        <hr><h2>Add Study Material</h2><p class="muted">Publish a PDF link for your students. Make sure the Drive link is accessible to them.</p>
+        <form id="addMaterialForm" class="material-form">
+          <label>PDF title<input id="materialTitle" placeholder="e.g. Laws of Thermodynamics" required></label>
+          <label>Semester<select id="materialSemester" required><option value="">Choose semester</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+          <label class="wide">PDF URL<input id="materialUrl" type="url" placeholder="https://drive.google.com/..." required></label>
+          <button class="primary wide" type="submit">Add PDF to Library</button>
+        </form>
+      </div>
+      <div id="adminWhatsappSettingsSection">
+        <hr><h2>University Results &amp; Exam Notifications Link</h2><p class="muted">Manage the official Bengaluru North University WhatsApp Channel link for students.</p>
+        <form id="whatsappSettingsForm" class="material-form">
+          <label class="wide">Official WhatsApp Channel URL<input id="whatsappChannelUrlInput" type="url" value="https://whatsapp.com/channel/0029Vb6YUcMId7nE9YgS7v2z" placeholder="https://whatsapp.com/channel/..." required></label>
+          <button class="primary wide" type="submit">Save WhatsApp Channel Link</button>
+        </form>
+      </div>
       <h3>Existing Study Materials</h3><div id="adminMaterials" class="list"></div>
     </section>
     <section class="card" id="presenceDashboard">
