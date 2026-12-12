@@ -12,7 +12,7 @@ body{margin:0;background:#f1f5fd;color:#1c2d49;font-family:Arial,Helvetica,sans-
 
 /* Hamburger Menu (☰) Dropdown */
 .header-menu-backdrop{position:fixed;inset:0;background:rgba(4,17,38,.35);z-index:45}
-.header-menu-dropdown{position:fixed;top:calc(78px + env(safe-area-inset-top,0px));left:5%;width:268px;background:#fff;border:1px solid #dbe5f4;border-radius:14px;padding:6px;box-shadow:0 16px 36px rgba(18,44,83,.22);z-index:50;display:grid;gap:3px}
+.header-menu-dropdown{position:fixed;top:calc(78px + env(safe-area-inset-top,0px));left:5%;width:276px;background:#fff;border:1px solid #dbe5f4;border-radius:14px;padding:6px;box-shadow:0 16px 36px rgba(18,44,83,.22);z-index:50;display:grid;gap:3px}
 .header-menu-item{display:flex;align-items:center;gap:10px;width:100%;padding:11px 13px;border:0;border-radius:10px;background:transparent;color:#1c2d49;font-size:15px;font-weight:600;text-align:left;cursor:pointer}
 .header-menu-item:hover,.header-menu-item:active{background:#edf3ff;color:#0d4fd0}
 .header-menu-item.menu-item-danger{color:#b42332;border-top:1px solid #e5ecf6;margin-top:4px;padding-top:12px;border-radius:0 0 10px 10px}
