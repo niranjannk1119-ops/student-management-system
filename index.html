@@ -1,228 +1,515 @@
-*{box-sizing:border-box}
-body{margin:0;background:#f1f5fd;color:#1c2d49;font-family:Arial,Helvetica,sans-serif;line-height:1.5}
-.mobile-top-spacer{height:env(safe-area-inset-top,0px);background:#083e75}
-.topbar{height:88px;background:#083e75;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:10px 5%;gap:16px;position:sticky;top:0;z-index:40}
-.topbar-left,.topbar-right{display:flex;align-items:center;gap:12px}
-.topbar-icon-btn{position:relative;width:40px;height:40px;border:0;border-radius:10px;background:rgba(255,255,255,.14);color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
-.topbar-icon-btn:hover,.topbar-icon-btn:active{background:rgba(255,255,255,.24)}
-.header-notif-badge,.header-unread-badge{position:absolute;top:5px;right:5px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:#e53935;color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
-.brand-logo{width:54px;height:54px;object-fit:cover;border-radius:4px}
-.brand-copy h1{font-size:25px;margin:0}
-.brand-copy p{margin:2px 0 0;color:#d8e6ff}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#083e75">
+<meta name="description" content="Niru Study Notes student learning portal">
+<link rel="icon" type="image/png" href="assets/niru-study-notes-logo.png">
+<link rel="stylesheet" href="style.css?v=17">
+<title>Niru Study Notes</title>
+</head>
+<body class="auth-mode">
+<!-- Dedicated clean empty space at the top of the mobile screen -->
+<div class="mobile-top-spacer" aria-hidden="true"></div>
 
-/* Hamburger Menu (☰) Dropdown */
-.header-menu-backdrop{position:fixed;inset:0;background:rgba(4,17,38,.35);z-index:45}
-.header-menu-dropdown{position:fixed;top:calc(78px + env(safe-area-inset-top,0px));left:5%;width:276px;background:#fff;border:1px solid #dbe5f4;border-radius:14px;padding:6px;box-shadow:0 16px 36px rgba(18,44,83,.22);z-index:50;display:grid;gap:3px}
-.header-menu-item{display:flex;align-items:center;gap:10px;width:100%;padding:11px 13px;border:0;border-radius:10px;background:transparent;color:#1c2d49;font-size:15px;font-weight:600;text-align:left;cursor:pointer}
-.header-menu-item:hover,.header-menu-item:active{background:#edf3ff;color:#0d4fd0}
-.header-menu-item.menu-item-danger{color:#b42332;border-top:1px solid #e5ecf6;margin-top:4px;padding-top:12px;border-radius:0 0 10px 10px}
-.header-menu-item.menu-item-danger:hover{background:#ffeded}
-.menu-item-icon{width:22px;text-align:center;font-size:17px;flex-shrink:0}
+<!-- Dashboard Header (Hidden before login via body.auth-mode) -->
+<header class="topbar" id="dashboardHeader">
+  <div class="topbar-left">
+    <button id="headerMenuBtn" class="topbar-icon-btn" type="button" aria-label="Open menu">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
+    </button>
+    <img src="assets/niru-study-notes-logo.png" alt="Niru Study Notes logo" class="brand-logo">
+    <div class="brand-copy">
+      <h1>Niru Study Notes</h1>
+      <p>Learn • Grow • Succeed</p>
+    </div>
+  </div>
 
-.wrap{max-width:1200px;margin:26px auto;padding:0 22px}
-.hero{height:340px;border-radius:20px;overflow:hidden;position:relative;background:linear-gradient(90deg,rgba(0,0,0,.68),rgba(0,0,0,.15)),url("assets/nature-sunrise-background.png") center 48%/cover;display:flex;align-items:center;color:#fff}
-.hero-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.35),transparent)}
-.hero-copy{position:relative;max-width:680px;padding:34px}
-.hero h2{font-size:clamp(32px,5vw,52px);line-height:1.12;margin:16px 0}
-.hero p{font-size:17px;margin:8px 0}
-.eyebrow{font-size:13px;font-weight:700;letter-spacing:1.2px}
-.card{background:#fff;border:1px solid #dbe5f4;border-radius:18px;padding:26px;box-shadow:0 10px 28px rgba(27,56,96,.07);margin:22px 0}
-.section-icon-heading{display:flex;align-items:center;gap:8px;margin:6px 0}
-.section-icon-heading h2{margin:0}
-.music-card{display:flex;align-items:center;gap:24px}
-.music-cover{width:112px;height:112px;object-fit:cover;border-radius:14px}
-.music-info h2{margin:0 0 2px;font-size:25px}
-.music-info p{margin:0 0 12px;color:#7183a0}
-.music-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.soft-button{background:#e9effc;color:#244d8e;border:0;border-radius:10px;padding:13px 18px;cursor:pointer;font-weight:600}
-.primary{background:#0d4fd0;color:#fff;border:0;border-radius:10px;padding:14px 18px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-weight:600}
-.primary:hover{background:#073eaa}
-.full,.wide{width:100%}
-.text-button{background:none;border:0;color:#0d55d8;cursor:pointer;font-size:15px}
-.full-text{display:block;margin:12px auto}
-.auth-wrap{display:flex;justify-content:center}
-.auth-card{width:min(100%,560px);padding:30px}
-.auth-card h2{font-size:27px;margin:8px 0}
-.auth-card form label,.material-form label,.inline-form label{display:block;font-size:15px;color:#385477;margin:18px 0}
-.auth-card input,.material-form input,.material-form select,.material-form textarea,.inline-form input{display:block;width:100%;margin-top:8px;padding:15px 13px;border:1px solid #cdd9eb;border-radius:10px;font-size:15px;background:#fff;font-family:inherit}
-.pwd-input-box{position:relative;display:flex;align-items:center}
-.pwd-input-box input{padding-right:42px}
-.pwd-eye-btn{position:absolute;right:10px;top:50%;transform:translateY(-28%);background:none;border:0;color:#7183a0;cursor:pointer;padding:4px;display:flex;align-items:center}
-.checkline{display:flex!important;align-items:center;gap:8px}
-.checkline input{width:auto!important;margin:0!important}
-.switchline{text-align:center;color:#7183a0}
-.muted,.help,.hint{color:#7183a0}
-.help{font-size:13px}
-.hint,.small{font-size:12px}
-.blue-text{color:#0d55d8}
-.notice{display:none;padding:14px 18px;border-radius:10px;margin:15px 0}
-.notice.show{display:block;background:#e4f8ed;color:#087b4d}
-.notice.error{background:#ffeded;color:#b42332}
-.hidden{display:none!important}
-.section-head{display:flex;justify-content:space-between;align-items:center;gap:16px}
-.section-head h2{margin:5px 0}
-.status{display:inline-block;padding:5px 12px;border-radius:30px;background:#fff2d8;color:#986400;font-size:13px;font-weight:700;margin:0}
-.status.approved{background:#e4f8ed;color:#087b4d}
-.semester-tabs,.status-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
-.tab{border:1px solid #dbe5f4;background:#eaf0fc;color:#31527f;border-radius:9px;padding:12px 18px;cursor:pointer}
-.tab.active{background:#0d4fd0;color:white}
-.material-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
-.material-card,.list-item{border:1px solid #dce6f4;border-radius:12px;padding:16px;background:#fbfdff}
-.material-card h3{margin:0 0 5px;font-size:17px}
-.material-card a{color:#0757c8;text-decoration:none;font-weight:600}
-.inline-form,.material-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.inline-form label,.material-form label{margin:0}
-.wide{grid-column:1/-1}
-.list{display:grid;gap:10px;margin-top:14px}
-.list-item{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.list-item p{margin:4px 0;color:#7183a0;font-size:13px}
-.actions{display:flex;gap:8px;flex-wrap:wrap}
-.danger{background:#c8102e;color:#fff;border:0;border-radius:8px;padding:10px 13px;cursor:pointer}
-.approve{background:#0b8a55;color:#fff;border:0;border-radius:8px;padding:10px 13px;cursor:pointer}
-hr{border:0;border-top:1px solid #e5ecf6;margin:28px 0}
-footer{text-align:center;color:#7183a0;padding:24px 0 35px}
+  <!-- Right side: Separate Notifications and Messages icons -->
+  <div class="topbar-right">
+    <button id="headerNotifBtn" class="topbar-icon-btn" type="button" aria-label="Admin Notifications">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+      </svg>
+      <span id="headerNotifBadge" class="header-notif-badge hidden"></span>
+    </button>
 
-@media(max-width:650px){
-  .topbar{height:72px;padding:10px 14px}
-  .header-menu-dropdown{top:calc(68px + env(safe-area-inset-top,0px));left:14px}
-  .brand-logo{width:40px;height:40px}
-  .brand-copy h1{font-size:18px}
-  .brand-copy p{font-size:11px}
-  .wrap{padding:0 13px;margin-top:15px}
-  .hero{height:300px}
-  .hero-copy{padding:22px}
-  .music-card{align-items:flex-start;gap:14px;padding:18px}
-  .music-cover{width:82px;height:82px}
-  .music-info h2{font-size:20px}
-  .auth-card{padding:22px}
-  .card{padding:19px}
-  .section-head{align-items:flex-start;flex-direction:column}
-  .inline-form,.material-form{grid-template-columns:1fr}
-  .wide{grid-column:auto}
-  .list-item{align-items:flex-start;flex-direction:column}
-}
+    <button id="headerMsgBtn" class="topbar-icon-btn" type="button" aria-label="Messages">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+      </svg>
+      <span id="headerUnreadBadge" class="header-unread-badge hidden"></span>
+    </button>
+  </div>
+</header>
 
-/* Live student presence and individual history */
-.presence-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0}
-.presence-stat{display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;padding:18px;border:1px solid #dce6f4;border-radius:13px;background:#f8fbff;color:#31527f;cursor:pointer;min-height:112px}
-.presence-stat strong{font-size:28px;color:#0757b8;line-height:1.2}
-.presence-stat small,.presence-stat span{font-size:12px;color:#7183a0}
-.presence-stat.online-stat{border:2px solid #16885b;background:#f0fbf5}
-.student-presence-row{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 17px;border:1px solid #dce6f4;border-radius:12px;background:#fff;text-align:left;cursor:pointer;color:#1c2d49}
-.student-presence-row:hover{background:#f6f9ff;border-color:#9bb8e6}
-.student-presence-row small,.history-row small{display:block;color:#7183a0;font-size:13px;margin-top:3px}
-.presence-dot{font-size:12px;font-weight:700;border-radius:20px;padding:6px 10px;white-space:nowrap}
-.presence-dot.online{background:#e4f8ed;color:#087b4d}
-.presence-dot.offline{background:#edf0f5;color:#667085}
-.history-row{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid #dce6f4;border-radius:11px;background:#fbfdff}
-.history-number{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:#e9effc;color:#1454bb;font-weight:700}
-@media(max-width:650px){.presence-stats{grid-template-columns:1fr}.student-presence-row{align-items:flex-start;flex-direction:column}}
+<!-- Hamburger Menu (☰) Dropdown -->
+<div id="headerMenuBackdrop" class="header-menu-backdrop hidden"></div>
+<nav id="headerMenuDropdown" class="header-menu-dropdown hidden" aria-label="Dashboard Menu">
+  <!-- Shared Menu Options -->
+  <button type="button" id="menuHomeOption" class="header-menu-item">
+    <span class="menu-item-icon">🏠</span>
+    <span>Home Page</span>
+  </button>
+  <button type="button" id="menuMusicOption" class="header-menu-item">
+    <span class="menu-item-icon">🎵</span>
+    <span>Music Section</span>
+  </button>
+  <button type="button" id="menuResultsOption" class="header-menu-item">
+    <span class="menu-item-icon">📢</span>
+    <span>Exam Results</span>
+  </button>
+  <button type="button" id="menuPasswordOption" class="header-menu-item">
+    <span class="menu-item-icon">🔒</span>
+    <span>Change Password</span>
+  </button>
 
-/* Student three-dot management menu */
-.student-menu{position:relative;flex:none}
-.student-menu summary{list-style:none;cursor:pointer;width:38px;height:38px;display:grid;place-items:center;border-radius:9px;background:#edf3ff;color:#174b91;font-size:25px;font-weight:700}
-.student-menu summary::-webkit-details-marker{display:none}
-.student-menu[open] summary{background:#dce9ff}
-.student-menu-items{position:absolute;right:0;top:43px;z-index:20;min-width:185px;padding:6px;background:#fff;border:1px solid #dbe5f4;border-radius:11px;box-shadow:0 12px 30px rgba(18,44,83,.18);display:grid;gap:3px}
-.student-menu-items button{border:0;background:transparent;text-align:left;padding:10px 12px;border-radius:7px;color:#244365;cursor:pointer}
-.student-menu-items button:hover{background:#edf3ff}
-.student-menu-items .menu-delete{color:#b42332}
-.manage-dialog{width:min(92vw,520px);border:0;border-radius:16px;padding:24px;box-shadow:0 24px 70px rgba(0,0,0,.25);color:#1c2d49}
-.manage-dialog::backdrop{background:rgba(8,25,48,.55)}
-.manage-dialog form>label{display:block;margin:14px 0;color:#385477}
-.manage-dialog input,.manage-dialog select{display:block;width:100%;margin-top:6px;padding:12px;border:1px solid #cdd9eb;border-radius:9px;font-size:15px}
-.dialog-actions{display:flex;justify-content:flex-end;margin-top:20px}
-@media(max-width:650px){.student-menu-items{right:0}.manage-dialog{padding:18px}}
+  <!-- Administrator-Only Menu Options (Directly above Sign Out) -->
+  <button type="button" id="menuAdminNotifUpdatesOption" class="header-menu-item admin-only-menu hidden">
+    <span class="menu-item-icon">🔔</span>
+    <span>Notification Updates</span>
+  </button>
+  <button type="button" id="menuAdminMaterialsUpdatesOption" class="header-menu-item admin-only-menu hidden">
+    <span class="menu-item-icon">📚</span>
+    <span>Student Materials Updates</span>
+  </button>
+  <button type="button" id="menuAdminWhatsappLinkOption" class="header-menu-item admin-only-menu hidden">
+    <span class="menu-item-icon">🔗</span>
+    <span>WhatsApp Channel Link Update</span>
+  </button>
+  <button type="button" id="menuAdminLoginHistoryOption" class="header-menu-item admin-only-menu hidden">
+    <span class="menu-item-icon">🕒</span>
+    <span>Student Login History</span>
+  </button>
 
-/* Full-screen nature backdrop for login, registration and password recovery */
-body.auth-mode{background:#081c35;min-height:100vh}
-body.auth-mode .topbar,body.auth-mode .hero,body.auth-mode .music-card{display:none!important}
-body.auth-mode .wrap{max-width:none;margin:0;padding:0}
-body.auth-mode #authView{min-height:100vh;padding:36px 18px;align-items:center;background:linear-gradient(180deg,rgba(4,17,38,.12),rgba(4,17,38,.30)),url("assets/student-dashboard-background.png?v=2") center center/cover fixed}
-body.auth-mode .auth-card{width:min(100%,470px);padding:30px 32px;background:rgba(255,255,255,.88);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.72);border-radius:24px;box-shadow:0 24px 70px rgba(0,0,0,.28)}
-body.auth-mode .auth-card h2{color:#17246b}
-body.auth-mode .auth-card input{background:rgba(255,255,255,.94);border:1px solid #d6dced;border-radius:12px}
-body.auth-mode .primary{background:linear-gradient(100deg,#5365ff,#3428e8);border-radius:999px;box-shadow:0 7px 18px rgba(61,67,225,.24);font-weight:700}
-body.auth-mode .text-button{font-weight:700}
+  <button type="button" id="menuSignOutOption" class="header-menu-item menu-item-danger">
+    <span class="menu-item-icon">🚪</span>
+    <span>Sign Out</span>
+  </button>
+</nav>
 
-/* Student & Admin Account Nature Card (Original first version) */
-.student-welcome-image{min-height:220px;margin:18px 0 0;border-radius:22px;overflow:hidden;position:relative;display:flex;align-items:center;background:linear-gradient(90deg,rgba(3,22,34,.58),rgba(3,22,34,.15)),url("assets/student-dashboard-background.png?v=2") center 52%/cover;box-shadow:0 14px 34px rgba(19,49,78,.18)}
-.account-overlay{width:100%;display:flex;align-items:center;gap:18px;color:#fff;padding:24px 28px;text-shadow:0 2px 10px rgba(0,0,0,.35)}
-.account-avatar{width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.22);border:1.5px solid rgba(255,255,255,.55);display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.account-avatar svg{width:30px;height:30px}
-.account-divider{width:1px;align-self:stretch;background:rgba(255,255,255,.32)}
-.account-info-col{flex:1;min-width:0}
-.account-label{font-size:11px;font-weight:700;letter-spacing:1.2px;opacity:.9}
-.account-name-row h2{font-size:clamp(22px,3.5vw,30px);margin:4px 0}
-.account-email-line{display:flex;align-items:center;gap:6px;font-size:14px;opacity:.95;margin-bottom:10px}
-.account-email-line p{margin:0}
-.account-email-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.account-signout{background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.4);padding:7px 13px;font-size:13px;display:inline-flex;align-items:center;gap:6px}
-.account-signout:hover{background:rgba(255,255,255,.32)}
+<main class="wrap">
+  <div id="notice" class="notice" role="status" aria-live="polite"></div>
 
-/* Modern Glassmorphism Separator between Your Account and Your Learning Journey */
-.learning-glass-separator{
-  height:40px;
-  margin:16px 0;
-  padding:0 16px;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:8px;
-  border-radius:12px;
-  background:linear-gradient(135deg,rgba(255,255,255,.42),rgba(255,255,255,.22));
-  backdrop-filter:blur(12px);
-  -webkit-backdrop-filter:blur(12px);
-  border:1px solid rgba(255,255,255,.78);
-  box-shadow:0 4px 16px rgba(19,49,78,.08);
-  color:#14365d;
-  font-size:12px;
-  font-weight:700;
-  letter-spacing:1.2px;
-  text-transform:uppercase;
-  user-select:none;
-}
-.learning-glass-separator svg{flex-shrink:0;color:#0d4fd0}
+  <!-- AUTH VIEW -->
+  <section id="authView" class="auth-wrap">
+    <div class="auth-card card">
+      <span class="eyebrow blue-text">WELCOME BACK</span>
+      <h2 id="authTitle">Student Login</h2>
+      <p class="muted" id="authDescription">Sign in using your registered email address and password.</p>
+      <form id="loginForm">
+        <label>Email address<input id="loginEmail" type="email" autocomplete="username" placeholder="Enter your registered email" required></label>
+        <label>Password<input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter your password" required></label>
+        <label class="checkline"><input id="showPassword" type="checkbox"> Show password</label>
+        <button class="primary full" type="submit">Sign In</button>
+        <button class="text-button full-text" id="forgotLink" type="button">Forgot password?</button>
+        <p class="switchline">New student? <button class="text-button" id="showRegister" type="button">Create an account</button></p>
+      </form>
+      <form id="registerForm" class="hidden">
+        <label>Full name<input id="regName" type="text" autocomplete="name" placeholder="Enter your full name" required></label>
+        <label>Email address<input id="regEmail" type="email" autocomplete="email" placeholder="you@example.com" required></label>
+        <label>Create password<input id="regPassword" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters" required></label>
+        <label>Confirm password<input id="regConfirm" type="password" minlength="8" autocomplete="new-password" placeholder="Re-enter password" required></label>
+        <p class="help">Your registration will remain pending until the administrator approves it. Sign in and recover your password using this registered email address.</p>
+        <button class="primary full" type="submit">Create Account</button>
+        <p class="switchline">Already registered? <button class="text-button" id="showLogin" type="button">Back to login</button></p>
+      </form>
+      <form id="forgotForm" class="hidden">
+        <p class="muted">Enter your registered email address. We will send you a password-reset link.</p>
+        <label>Registered email address<input id="forgotEmail" type="email" autocomplete="email" placeholder="you@example.com" required></label>
+        <button class="primary full" type="submit">Send recovery email</button>
+        <p class="switchline"><button class="text-button" id="forgotBack" type="button">Back to login</button></p>
+      </form>
+    </div>
+  </section>
 
-/* Music Collection & Floating Rectangular Music Player with Timeline */
-.now-playing-banner{display:flex;align-items:center;gap:14px;padding:14px;border-radius:14px;background:#f4f8ff;border:1px solid #dbe5f4;margin:14px 0}
-.collection-active-cover{width:56px;height:56px;border-radius:10px;object-fit:cover}
-.now-playing-meta{flex:1;min-width:0;display:flex;flex-direction:column}
-.song-list{display:grid;gap:8px}
-.song-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid #dce6f4;border-radius:12px;background:#fbfdff;cursor:pointer;transition:background .15s ease,border-color .15s ease}
-.song-row:hover{background:#edf3ff;border-color:#9bb8e6}
-.song-row.active{background:#e9effc;border-color:#0d4fd0}
+  <!-- STUDENT VIEW (Single-screen mobile layout without large music card) -->
+  <section id="studentView" class="hidden">
+    <!-- 1. Your Account -->
+    <section class="student-welcome-image account-background" aria-label="Student account over nature background">
+      <div class="account-overlay">
+        <div class="account-avatar" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
+          </svg>
+        </div>
+        <div class="account-divider"></div>
+        <div class="account-info-col">
+          <div class="account-label">YOUR ACCOUNT</div>
+          <div class="account-name-row">
+            <h2 id="studentWelcome">Student account</h2>
+          </div>
+          <div class="account-email-line">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
+            </svg>
+            <p id="studentEmail"> </p>
+          </div>
+          <div class="account-email-row">
+            <p id="studentStatus" class="status pending">Pending approval</p>
+            <button id="studentLogout" class="soft-button account-signout" type="button">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
+              </svg>
+              Sign Out
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
 
-.floating-music-player{
-  position:fixed;
-  left:16px;
-  bottom:calc(16px + env(safe-area-inset-bottom,0px));
-  width:320px;
-  max-width:calc(100vw - 32px);
-  background:linear-gradient(135deg,rgba(8,62,117,.97),rgba(13,79,208,.95));
-  backdrop-filter:blur(12px);
-  -webkit-backdrop-filter:blur(12px);
-  color:#fff;
-  border:1px solid rgba(255,255,255,.28);
-  border-radius:16px;
-  padding:12px 14px;
-  box-shadow:0 14px 34px rgba(6,26,54,.36);
-  z-index:43;
-}
-.fmp-top-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
-.fmp-title-wrap{display:flex;align-items:center;gap:7px;min-width:0;font-size:13.5px}
-.fmp-badge{flex-shrink:0}
-.fmp-title-wrap strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
-.fmp-close-btn{width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.15);border:0;color:#fff;font-size:17px;cursor:pointer;line-height:1;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
-.fmp-close-btn:hover,.fmp-close-btn:active{background:rgba(255,255,255,.28)}
+    <!-- Glassmorphism Separator between Your Account and Your Learning Journey -->
+    <div class="learning-glass-separator" role="separator" aria-label="Your learning begins here">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+        <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+      </svg>
+      <span>YOUR LEARNING BEGINS HERE</span>
+    </div>
 
-/* Progress Timeline & Seek Slider */
-.fmp-timeline{display:flex;align-items:center;gap:8px;margin-bottom:10px}
-.fmp-time{font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;color:#dbe9ff;min-width:34px;text-align:center;user-select:none}
-.fmp-slider{
-  -webkit-appearance:none;
-  appearance:none;
-  flex:1;
-  height:5px;
-  border-radius:999px;
-  background:rgba(2
+    <!-- 2. Expanded Your Learning Journey Banner -->
+    <section class="hero student-dashboard-hero">
+      <div class="hero-shade"></div>
+      <div class="hero-copy">
+        <span class="eyebrow">YOUR LEARNING JOURNEY</span>
+        <h2>Welcome to Niru Study Notes</h2>
+        <p>Learn with confidence. Grow with knowledge. Build your future.</p>
+        <p class="hero-sub">Study resources for B.Sc. PCM students.</p>
+      </div>
+    </section>
+
+    <!-- 3. Study Library -->
+    <section class="card library-card">
+      <span class="eyebrow blue-text">YOUR STUDY SPACE</span>
+      <div class="section-icon-heading">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0d4fd0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+          <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+        </svg>
+        <h2>Study Library</h2>
+      </div>
+      <p class="muted">Choose a semester to find your resources.</p>
+      <div class="semester-tabs" id="studentSemesterTabs"></div>
+      <div id="studentMaterials" class="material-grid"></div>
+    </section>
+  </section>
+
+  <!-- DEDICATED 30-SONG MUSIC SECTION (Opened from Menu -> Music Section) -->
+  <section id="musicCollectionView" class="hidden">
+    <div class="card music-collection-card">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow blue-text">STUDY SOUNDTRACK (30 SONGS)</span>
+          <h2>Music Section</h2>
+        </div>
+        <button id="closeMusicSectionBtn" class="soft-button" type="button">← Back to Home</button>
+      </div>
+
+      <div class="now-playing-banner">
+        <img id="collectionCover" src="assets/built-for-more-cover.jpeg" alt="Current song cover" class="collection-active-cover">
+        <div class="now-playing-meta">
+          <small class="eyebrow blue-text">CURRENT TRACK</small>
+          <strong id="collectionCurrentTitle">1. Built for More (Theme)</strong>
+          <span id="collectionPlaybackState" class="muted small">Select any song below to play</span>
+        </div>
+        <button id="collectionStopBtn" class="soft-button" type="button">■ Stop</button>
+      </div>
+
+      <div id="songListContainer" class="song-list"></div>
+    </div>
+  </section>
+
+  <!-- RESULTS & EXAM NOTIFICATIONS SECTION (Opened from Menu -> Exam Results) -->
+  <section id="resultsPageView" class="hidden">
+    <div class="card results-card">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow blue-text">BENGALURU NORTH UNIVERSITY</span>
+          <h2>University Results &amp; Exam Notifications</h2>
+        </div>
+        <button id="closeResultsSectionBtn" class="soft-button" type="button">← Back to Home</button>
+      </div>
+      <p class="results-lead">Stay updated with the latest university examination notifications, examination timetables and results.</p>
+      <p class="results-sub">Join our official Bengaluru North University WhatsApp Channel to receive the latest updates about examination notifications and results.</p>
+      <div class="results-action-box">
+        <a id="joinWhatsappBtn" class="primary whatsapp-btn" href="https://whatsapp.com/channel/0029Vb6YUcMId7nE9YgS7v2z" target="_blank" rel="noopener noreferrer">Join WhatsApp Channel ↗</a>
+        <p id="whatsappUnavailableMsg" class="muted hidden">The official WhatsApp Channel link is temporarily unavailable.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- STUDENT NOTIFICATIONS VIEW (Opened from Header Notification Bell Icon - View Only) -->
+  <section id="notificationsView" class="hidden">
+    <div class="card notifications-card">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow blue-text">ANNOUNCEMENTS &amp; UPDATES</span>
+          <h2>Notifications</h2>
+        </div>
+        <button id="closeNotificationsBtn" class="soft-button" type="button">← Back to Home</button>
+      </div>
+      <p class="muted">Official notifications and announcements sent by <strong>Admin</strong>.</p>
+      <div id="studentNotificationsList" class="notif-feed-list"></div>
+    </div>
+  </section>
+
+  <!-- CHANGE PASSWORD VIEW (Opened from Menu -> Change Password) -->
+  <section id="passwordSettingsView" class="hidden">
+    <div class="card password-card">
+      <div class="section-head">
+        <div class="section-icon-heading">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#14233c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          <h2>Change Password</h2>
+        </div>
+        <button id="closePasswordSectionBtn" class="soft-button" type="button">← Back to Home</button>
+      </div>
+      <p class="muted">Change your password after signing in.</p>
+      <form id="changePasswordForm" class="inline-form">
+        <label>New password
+          <span class="pwd-input-box">
+            <input id="newPassword" type="password" minlength="8" required>
+            <button type="button" class="pwd-eye-btn" aria-label="Show or hide password" onclick="const i=document.getElementById('newPassword');i.type=i.type==='password'?'text':'password'">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </span>
+        </label>
+        <label>Confirm password
+          <span class="pwd-input-box">
+            <input id="confirmNewPassword" type="password" minlength="8" required>
+            <button type="button" class="pwd-eye-btn" aria-label="Show or hide confirm password" onclick="const i=document.getElementById('confirmNewPassword');i.type=i.type==='password'?'text':'password'">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </span>
+        </label>
+        <button class="primary wide" type="submit">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+          </svg>
+          Update password
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ADMINISTRATOR HOME SCREEN (Exactly identical layout to Student Home Screen) -->
+  <section id="adminView" class="hidden">
+    <!-- 1. Your Account -->
+    <section class="student-welcome-image account-background" aria-label="Administrator account over nature background">
+      <div class="account-overlay">
+        <div class="account-avatar" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
+          </svg>
+        </div>
+        <div class="account-divider"></div>
+        <div class="account-info-col">
+          <div class="account-label">YOUR ACCOUNT</div>
+          <div class="account-name-row">
+            <h2 id="adminWelcome">Administrator account</h2>
+          </div>
+          <div class="account-email-line">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
+            </svg>
+            <p id="adminEmail"> </p>
+          </div>
+          <div class="account-email-row">
+            <p class="status approved">Administrator access</p>
+            <button id="adminLogout" class="soft-button account-signout" type="button">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <polyline points="16 17 21 12 16 7"></polyline>
+                <line x1="21" y1="12" x2="9" y2="12"></line>
+              </svg>
+              Sign Out
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Glassmorphism Separator between Your Account and Your Learning Journey -->
+    <div class="learning-glass-separator" role="separator" aria-label="Your learning begins here">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+        <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+      </svg>
+      <span>YOUR LEARNING BEGINS HERE</span>
+    </div>
+
+    <!-- 2. Welcome Banner -->
+    <section class="hero student-dashboard-hero">
+      <div class="hero-shade"></div>
+      <div class="hero-copy">
+        <span class="eyebrow">YOUR LEARNING JOURNEY</span>
+        <h2>Welcome to Niru Study Notes</h2>
+        <p>Learn with confidence. Grow with knowledge. Build your future.</p>
+        <p class="hero-sub">Study resources for B.Sc. PCM students.</p>
+      </div>
+    </section>
+
+    <!-- 3. Study Library -->
+    <section class="card library-card" id="adminStudyLibrarySection">
+      <span class="eyebrow blue-text">YOUR STUDY SPACE</span>
+      <div class="section-icon-heading">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0d4fd0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+          <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+        </svg>
+        <h2>Study Library</h2>
+      </div>
+      <p class="muted">Choose a semester to find your resources.</p>
+      <div class="semester-tabs" id="adminSemesterTabs"></div>
+      <div id="adminMaterialCards" class="material-grid"></div>
+    </section>
+  </section>
+
+  <!-- ADMINISTRATOR SUB-VIEW 1: NOTIFICATION UPDATES (Opened from Menu -> Notification Updates) -->
+  <section id="adminNotificationsView" class="hidden">
+    <div class="card" id="adminNotificationsSection">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow blue-text">ADMIN NOTIFICATIONS &amp; ANNOUNCEMENTS</span>
+          <h2>Notification Updates</h2>
+        </div>
+        <button id="closeAdminNotifUpdatesBtn" class="soft-button" type="button">← Back to Home</button>
+      </div>
+      <p class="muted">Send notifications or general announcements to all students. Sender displays clearly as <strong>Admin</strong>.</p>
+      <form id="sendNotificationForm" class="material-form">
+        <label class="wide">Notification title<input id="notifTitleInput" placeholder="e.g. Semester Exam Timetable Published" maxlength="140" required></label>
+        <label class="wide">Message<textarea id="notifMessageInput" rows="3" maxlength="1000" placeholder="Write your announcement or notification for students…" required></textarea></label>
+        <button class="primary wide" type="submit">Send Notification as Admin</button>
+      </form>
+      <h3>Sent Notifications</h3>
+      <div id="adminNotificationsList" class="list"></div>
+    </div>
+  </section>
+
+  <!-- ADMINISTRATOR SUB-VIEW 2: STUDENT MATERIALS UPDATES (Opened from Menu -> Student Materials Updates) -->
+  <section id="adminMaterialsUpdatesView" class="hidden">
+    <div class="card" id="adminMaterialsUpdateSection">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow blue-text">STUDY LIBRARY MANAGEMENT</span>
+          <h2>Student Materials Updates</h2>
+        </div>
+        <button id="closeAdminMaterialsUpdatesBtn" class="soft-button" type="button">← Back to Home</button>
+      </div>
+      <p class="muted">Publish a PDF link for your students. Make sure the Drive link is accessible to them.</p>
+      <form id="addMaterialForm" class="material-form">
+        <label>PDF title<input id="materialTitle" placeholder="e.g. Laws of Thermodynamics" required></label>
+        <label>Semester<select id="materialSemester" required><option value="">Choose semester</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+        <label class="wide">PDF URL<input id="materialUrl" type="url" placeholder="https://drive.google.com/..." required></label>
+        <button class="primary wide" type="submit">Add PDF to Library</button>
+      </form>
+      <h3>Existing Study Materials</h3>
+      <div id="adminMaterials" class="list"></div>
+    </div>
+  </section>
+
+  <!-- ADMINISTRATOR SUB-VIEW 3: WHATSAPP CHANNEL LINK UPDATE (Opened from Menu -> WhatsApp Channel Link Update) -->
+  <section id="adminWhatsappLinkView" class="hidden">
+    <div class="card" id="adminWhatsappSettingsSection">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow blue-text">BENGALURU NORTH UNIVERSITY</span>
+          <h2>WhatsApp Channel Link Update</h2>
+        </div>
+        <button id="closeAdminWhatsappLinkBtn" class="soft-button" type="button">← Back to Home</button>
+      </div>
+      <p class="muted">Manage the official Bengaluru North University WhatsApp Channel link for students.</p>
+      <form id="whatsappSettingsForm" class="material-form">
+        <label class="wide">Official WhatsApp Channel URL<input id="whatsappChannelUrlInput" type="url" value="https://whatsapp.com/channel/0029Vb6YUcMId7nE9YgS7v2z" placeholder="https://whatsapp.com/channel/..." required></label>
+        <button class="primary wide" type="submit">Save WhatsApp Channel Link</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ADMINISTRATOR SUB-VIEW 4: STUDENT LOGIN HISTORY & ACCOUNTS (Opened from Menu -> Student Login History) -->
+  <section id="adminLoginHistoryView" class="hidden">
+    <div class="card" id="presenceDashboard">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow blue-text">STUDENT ACTIVITY</span>
+          <h2>Student Login History</h2>
+        </div>
+        <button id="closeAdminLoginHistoryBtn" class="soft-button" type="button">← Back to Home</button>
+      </div>
+      <p class="muted">Online means a student has checked in during the last 90 seconds.</p>
+      <div class="presence-stats">
+        <button class="presence-stat" id="presenceTotalCard"><small>Total approved students</small><strong id="presenceTotal">0</strong><span>Click to view students</span></button>
+        <button class="presence-stat online-stat" id="presenceOnlineCard"><small>Online now</small><strong id="presenceOnline">0</strong><span>Click to view online students</span></button>
+        <button class="presence-stat" id="presenceOfflineCard"><small>Offline</small><strong id="presenceOffline">0</strong><span>Click to view offline students</span></button>
+      </div>
+      <div id="presenceDetail" class="hidden"><div class="section-head"><h3 id="presenceDetailTitle">Students</h3><button id="backToPresenceDashboard" class="soft-button">Back to dashboard</button></div><div id="presenceDetailList" class="list"></div></div>
+      <div id="studentHistoryPanel" class="hidden"><div class="section-head"><h3 id="studentHistoryTitle">Student login history</h3><button id="backToPresence" class="soft-button">Back to students</button></div><p class="muted">Latest 20 login records for this student.</p><div id="studentHistoryList" class="list"></div></div>
+    </div>
+
+    <!-- Student Registration Approvals & Account Management -->
+    <div class="card" id="adminStudentManagementSection">
+      <div class="section-head"><div><span class="eyebrow blue-text">ADMINISTRATOR PANEL</span><h2>Student Registrations &amp; Accounts</h2><p class="muted">Approve, reject, or manage student accounts.</p></div><button id="refreshAdmin" class="soft-button">Refresh list</button></div>
+      <p id="studentCounts" class="muted"></p><div class="status-tabs"><button data-status="pending" class="tab active">Pending</button><button data-status="approved" class="tab">Approved</button><button data-status="rejected" class="tab">Rejected</button></div><div id="studentList" class="list"></div>
+    </div>
+  </section>
+
+  <dialog id="studentManageDialog" class="manage-dialog">
+    <form id="studentManageForm" method="dialog">
+      <div class="section-head"><h2 id="manageDialogTitle">Student information</h2><button type="button" id="closeManageDialog" class="soft-button">Close</button></div>
+      <p id="manageStudentUid" class="muted small"></p>
+      <label>Full name<input id="manageStudentName" required></label>
+      <label>Email address<input id="manageStudentEmail" type="email" readonly></label>
+      <label>Account status<select id="manageStudentStatus"><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></label>
+      <div class="dialog-actions"><button type="submit" class="primary" id="saveStudentDetails">Save changes</button></div>
+    </form>
+  </dialog>
+
+  <footer>© 2026 Niru Study Notes. Learn something new every day.</footer>
+</main>
+
+<!-- Hidden Audio Element for 30-Song Playback -->
+<audio id="studyAudio" preload="none" src="assets/login-song.mpeg"></audio>
+
+<!-- Floating Rectangular Music Player with Progress Timeline & Seeking -->
+<aside id="floatingMusicPlayer" class="floating-music-player hidden" aria-label="Floating Music Player">
+  <div class="fmp-top-row">
+    <div class="fmp-title-wrap">
+      <span class="fmp-badge" aria-hidden="true">🎵</span>
+      <strong id="fmpSongTitle">1. Built for More (Theme)</strong>
+    </div>
+    <button id="fmpCloseBtn" class="fmp-close-btn" type="button" aria-label="Close music player">×</button>
+  </div>
+  <div class="fmp-timeline">
+    <span id="fmpCurrentTime" class="fmp-time">0:00</span>
+    <input id="fmpProgressSlider" class="fmp-slider" type="range" min="0" max="100" step="0.1" value="0" aria-label="Song progress">
+    <span id="fmpTotalDuration" class="fmp-time">0:00</span>
+  </div>
+  <div class="fmp-controls">
+    <button id="fmpPrevBtn" class="fmp-btn" type="button" aria-label="Previous song">⏮ Prev</button>
+    <button id="fmpPlayPauseBtn" class="fmp-btn fmp-btn-primary" type="button" aria-label="Play or pause">Ⅱ Pause</button>
+    <button id="fmpNextBtn" class="fmp-btn" type="button" aria-label="Next song">⏭ Next</button>
+    <button id="fmpStopBtn" class="fmp-btn" type="button" aria-label="Stop song">■ Stop</button>
+  </div>
+</aside>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
