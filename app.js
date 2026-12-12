@@ -733,7 +733,6 @@ function syncMiniPlayerAcrossViews(activeViewId) {
     return;
   }
 
-  // Keep player visible across views only when a song is currently playing
   if (!audio.paused) {
     showFloatingPlayer();
   }
