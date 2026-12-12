@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#083e75">
 <meta name="description" content="Niru Study Notes student learning portal">
 <link rel="icon" type="image/png" href="assets/niru-study-notes-logo.png">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 <title>Niru Study Notes</title>
 </head>
 <body class="auth-mode">
@@ -356,7 +356,7 @@
 <!-- Hidden Audio Element for 30-Song Playback -->
 <audio id="studyAudio" preload="none" src="assets/login-song.mpeg"></audio>
 
-<!-- Floating Rectangular Music Player (Bottom-Right Corner) -->
+<!-- Floating Rectangular Music Player with Progress Timeline & Seeking -->
 <aside id="floatingMusicPlayer" class="floating-music-player hidden" aria-label="Floating Music Player">
   <div class="fmp-top-row">
     <div class="fmp-title-wrap">
@@ -365,10 +365,16 @@
     </div>
     <button id="fmpCloseBtn" class="fmp-close-btn" type="button" aria-label="Close music player">×</button>
   </div>
+  <div class="fmp-timeline">
+    <span id="fmpCurrentTime" class="fmp-time">0:00</span>
+    <input id="fmpProgressSlider" class="fmp-slider" type="range" min="0" max="100" step="0.1" value="0" aria-label="Song progress">
+    <span id="fmpTotalDuration" class="fmp-time">0:00</span>
+  </div>
   <div class="fmp-controls">
-    <button id="fmpPlayPauseBtn" class="fmp-btn fmp-btn-primary" type="button">Ⅱ Pause</button>
-    <button id="fmpNextBtn" class="fmp-btn" type="button">⏭ Next</button>
-    <button id="fmpStopBtn" class="fmp-btn" type="button">■ Stop</button>
+    <button id="fmpPrevBtn" class="fmp-btn" type="button" aria-label="Previous song">⏮ Prev</button>
+    <button id="fmpPlayPauseBtn" class="fmp-btn fmp-btn-primary" type="button" aria-label="Play or pause">Ⅱ Pause</button>
+    <button id="fmpNextBtn" class="fmp-btn" type="button" aria-label="Next song">⏭ Next</button>
+    <button id="fmpStopBtn" class="fmp-btn" type="button" aria-label="Stop song">■ Stop</button>
   </div>
 </aside>
 
