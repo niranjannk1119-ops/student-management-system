@@ -62,7 +62,6 @@ function showView(which) {
     $(id)?.classList.toggle("hidden", id !== which);
   });
   document.body.classList.toggle("auth-mode", which === "authView");
-  // Keep floating mini music player synchronized across view changes without stopping playback
   if (typeof syncMiniPlayerAcrossViews === "function") {
     syncMiniPlayerAcrossViews(which);
   }
@@ -666,7 +665,7 @@ $("backToPresenceDashboard").onclick = () => {
 };
 
 // =========================================================================
-// 30-SONG STUDY SOUNDTRACK & FLOATING MINI MUSIC PLAYER (BOTTOM-LEFT)
+// 30-SONG STUDY SOUNDTRACK & FLOATING RECTANGULAR MUSIC PLAYER WITH SEEKING
 // =========================================================================
 const STUDY_SONGS = [
   { id: 1, name: "Built for More (Theme)", src: "assets/login-song.mpeg", cover: "assets/built-for-more-cover.jpeg" },
@@ -682,251 +681,106 @@ const STUDY_SONGS = [
 ];
 
 let currentSongIndex = 0;
-let miniPlayerDismissed = false;
-let miniPlayerInitialized = false;
+let isSeekingAudio = false;
+let playerBindingsInitialized = false;
 
-function injectFloatingMiniPlayerStylesAndDOM() {
-  if (miniPlayerInitialized) return;
-  miniPlayerInitialized = true;
+function formatAudioTime(seconds) {
+  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.floor(seconds % 60);
+  return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
+}
 
-  // Hide any static bottom-right player markup from index.html so only our dynamic bottom-left player shows
-  const legacyPlayer = $("floatingMusicPlayer");
-  if (legacyPlayer) {
-    legacyPlayer.classList.add("hidden");
-    legacyPlayer.style.display = "none";
+function updateTimelineDisplay() {
+  const audio = $("studyAudio");
+  const slider = $("fmpProgressSlider");
+  const currentEl = $("fmpCurrentTime");
+  const totalEl = $("fmpTotalDuration");
+  if (!audio || !slider || !currentEl || !totalEl) return;
+
+  const duration = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+  const current = Number.isFinite(audio.currentTime) && audio.currentTime >= 0 ? audio.currentTime : 0;
+
+  if (!isSeekingAudio) {
+    slider.max = duration > 0 ? String(duration) : "100";
+    slider.value = duration > 0 ? String(Math.min(current, duration)) : "0";
+    currentEl.textContent = formatAudioTime(current);
   }
+  totalEl.textContent = formatAudioTime(duration);
+}
 
-  if (!document.getElementById("niruMiniPlayerStyles")) {
-    const styleEl = document.createElement("style");
-    styleEl.id = "niruMiniPlayerStyles";
-    styleEl.textContent = `
-      .niru-mini-player {
-        position: fixed;
-        left: 16px;
-        bottom: 16px;
-        width: 300px;
-        max-width: calc(100vw - 32px);
-        background: linear-gradient(135deg, rgba(8, 62, 117, 0.96), rgba(13, 79, 208, 0.94));
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-        color: #ffffff;
-        border: 1px solid rgba(255, 255, 255, 0.28);
-        border-radius: 16px;
-        padding: 12px 14px;
-        box-shadow: 0 14px 34px rgba(6, 26, 54, 0.36);
-        z-index: 43;
-        font-family: Arial, Helvetica, sans-serif;
-        transition: transform 0.22s ease, opacity 0.22s ease;
-      }
-      .niru-mini-player.hidden {
-        display: none !important;
-      }
-      .niru-mp-header {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 10px;
-        margin-bottom: 10px;
-      }
-      .niru-mp-meta {
-        min-width: 0;
-        flex: 1;
-      }
-      .niru-mp-badge {
-        display: inline-block;
-        font-size: 10px;
-        font-weight: 700;
-        letter-spacing: 0.9px;
-        text-transform: uppercase;
-        color: #cfe2ff;
-        background: rgba(255, 255, 255, 0.14);
-        padding: 2px 7px;
-        border-radius: 999px;
-        margin-bottom: 4px;
-      }
-      .niru-mp-title {
-        display: block;
-        font-size: 13.5px;
-        font-weight: 700;
-        color: #ffffff;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .niru-mp-close {
-        background: rgba(255, 255, 255, 0.14);
-        border: 0;
-        color: #ffffff;
-        width: 26px;
-        height: 26px;
-        border-radius: 50%;
-        font-size: 16px;
-        line-height: 1;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        flex-shrink: 0;
-      }
-      .niru-mp-close:hover {
-        background: rgba(255, 255, 255, 0.28);
-      }
-      .niru-mp-controls {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 6px;
-      }
-      .niru-mp-btn {
-        border: 1px solid rgba(255, 255, 255, 0.24);
-        background: rgba(255, 255, 255, 0.12);
-        color: #ffffff;
-        border-radius: 9px;
-        padding: 7px 6px;
-        font-size: 12px;
-        font-weight: 700;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 3px;
-        white-space: nowrap;
-      }
-      .niru-mp-btn:hover {
-        background: rgba(255, 255, 255, 0.24);
-      }
-      .niru-mp-btn-primary {
-        background: #ffffff;
-        color: #083e75;
-        border-color: #ffffff;
-      }
-      .niru-mp-btn-primary:hover {
-        background: #eaf1ff;
-      }
-      .song-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        padding: 12px 14px;
-        border: 1px solid #dce6f4;
-        border-radius: 12px;
-        background: #fbfdff;
-        cursor: pointer;
-      }
-      .song-row:hover {
-        background: #edf3ff;
-        border-color: #9bb8e6;
-      }
-      .song-row.active {
-        background: #e9effc;
-        border-color: #0d4fd0;
-      }
-      @media (max-width: 650px) {
-        .niru-mini-player {
-          left: 12px;
-          bottom: 12px;
-          width: calc(100vw - 86px);
-          max-width: 310px;
-          padding: 10px 12px;
-        }
-        .niru-mp-btn {
-          padding: 6px 4px;
-          font-size: 11px;
-        }
-      }
-    `;
-    document.head.appendChild(styleEl);
-  }
-
-  if (!document.getElementById("niruFloatingMiniPlayer")) {
-    document.body.insertAdjacentHTML("beforeend", `
-      <aside id="niruFloatingMiniPlayer" class="niru-mini-player hidden" aria-label="Floating Mini Music Player">
-        <div class="niru-mp-header">
-          <div class="niru-mp-meta">
-            <span id="niruMpTrackNum" class="niru-mp-badge">Song 1 of 30</span>
-            <strong id="niruMpSongTitle" class="niru-mp-title">Built for More (Theme)</strong>
-          </div>
-          <button id="niruMpCloseBtn" class="niru-mp-close" type="button" aria-label="Close mini player">×</button>
-        </div>
-        <div class="niru-mp-controls">
-          <button id="niruMpPrevBtn" class="niru-mp-btn" type="button" title="Previous song">⏮ Prev</button>
-          <button id="niruMpPlayPauseBtn" class="niru-mp-btn niru-mp-btn-primary" type="button" title="Play or Pause">▶ Play</button>
-          <button id="niruMpNextBtn" class="niru-mp-btn" type="button" title="Next song">Next ⏭</button>
-          <button id="niruMpStopBtn" class="niru-mp-btn" type="button" title="Stop playback">■ Stop</button>
-        </div>
-      </aside>
-    `);
-
-    $("niruMpPrevBtn")?.addEventListener("click", () => playTrackByIndex(currentSongIndex - 1));
-    $("niruMpPlayPauseBtn")?.addEventListener("click", togglePlayPauseTrack);
-    $("niruMpNextBtn")?.addEventListener("click", () => playTrackByIndex(currentSongIndex + 1));
-    $("niruMpStopBtn")?.addEventListener("click", stopTrackPlayback);
-    $("niruMpCloseBtn")?.addEventListener("click", () => {
-      miniPlayerDismissed = true;
-      $("niruFloatingMiniPlayer")?.classList.add("hidden");
-    });
+function showFloatingPlayer() {
+  const player = $("floatingMusicPlayer");
+  if (!player) return;
+  if (!document.body.classList.contains("auth-mode")) {
+    player.classList.remove("hidden");
   }
 }
 
+function hideFloatingPlayer() {
+  const player = $("floatingMusicPlayer");
+  if (!player) return;
+  player.classList.add("hidden");
+}
+
 function syncMiniPlayerAcrossViews(activeViewId) {
-  const miniPlayer = $("niruFloatingMiniPlayer");
+  const player = $("floatingMusicPlayer");
   const audio = $("studyAudio");
-  if (!miniPlayer || !audio) return;
+  if (!player || !audio) return;
 
   if (activeViewId === "authView") {
-    miniPlayer.classList.add("hidden");
+    hideFloatingPlayer();
     return;
   }
 
-  // Keep mini player visible across Home Page, Music Section, Change Password, Results, and Notifications
-  const hasActiveTrack = !audio.paused || audio.currentTime > 0;
-  if (hasActiveTrack && !miniPlayerDismissed) {
-    miniPlayer.classList.remove("hidden");
+  // Keep player visible across views only when a song is currently playing
+  if (!audio.paused) {
+    showFloatingPlayer();
   }
 }
 
 function updateMusicPlayerUI(isPlaying) {
-  injectFloatingMiniPlayerStylesAndDOM();
   const song = STUDY_SONGS[currentSongIndex];
   if (!song) return;
 
   const formattedLabel = `${song.id}. ${song.name}`;
 
-  // Update dynamic bottom-left floating mini player
-  if ($("niruMpTrackNum")) $("niruMpTrackNum").textContent = `Song ${song.id} of ${STUDY_SONGS.length}`;
-  if ($("niruMpSongTitle")) $("niruMpSongTitle").textContent = song.name;
-  if ($("niruMpPlayPauseBtn")) $("niruMpPlayPauseBtn").textContent = isPlaying ? "Ⅱ Pause" : "▶ Play";
+  if ($("fmpSongTitle")) $("fmpSongTitle").textContent = formattedLabel;
+  if ($("fmpPlayPauseBtn")) $("fmpPlayPauseBtn").textContent = isPlaying ? "Ⅱ Pause" : "▶ Play";
 
-  // Update Music Section collection banner
   if ($("collectionCurrentTitle")) $("collectionCurrentTitle").textContent = formattedLabel;
   if ($("collectionCover")) $("collectionCover").src = song.cover;
   if ($("collectionPlaybackState")) {
     $("collectionPlaybackState").textContent = isPlaying ? "Playing now…" : "Paused";
   }
 
-  // Update optional legacy inline music controls if present
   if ($("musicStatus")) $("musicStatus").textContent = isPlaying ? "Playing" : "Paused";
   if ($("musicPlay")) $("musicPlay").textContent = isPlaying ? "Ⅱ Pause music" : "▶ Play music";
 
+  updateTimelineDisplay();
   renderSongCollectionList();
 }
 
 function playTrackByIndex(index) {
-  injectFloatingMiniPlayerStylesAndDOM();
   const audio = $("studyAudio");
   if (!audio) return;
 
   currentSongIndex = (index + STUDY_SONGS.length) % STUDY_SONGS.length;
   const song = STUDY_SONGS[currentSongIndex];
 
-  miniPlayerDismissed = false;
-  if (!document.body.classList.contains("auth-mode")) {
-    $("niruFloatingMiniPlayer")?.classList.remove("hidden");
+  isSeekingAudio = false;
+  if ($("fmpProgressSlider")) {
+    $("fmpProgressSlider").value = "0";
+    $("fmpProgressSlider").max = "100";
   }
+  if ($("fmpCurrentTime")) $("fmpCurrentTime").textContent = "0:00";
+  if ($("fmpTotalDuration")) $("fmpTotalDuration").textContent = "0:00";
 
   audio.src = song.src;
+  audio.load();
   audio.play()
     .then(() => {
+      showFloatingPlayer();
       updateMusicPlayerUI(true);
     })
     .catch(() => {
@@ -936,20 +790,18 @@ function playTrackByIndex(index) {
 }
 
 function togglePlayPauseTrack() {
-  injectFloatingMiniPlayerStylesAndDOM();
   const audio = $("studyAudio");
   if (!audio) return;
 
   if (audio.paused) {
-    miniPlayerDismissed = false;
-    if (!document.body.classList.contains("auth-mode")) {
-      $("niruFloatingMiniPlayer")?.classList.remove("hidden");
-    }
     if (!audio.getAttribute("src")) {
       playTrackByIndex(currentSongIndex);
     } else {
       audio.play()
-        .then(() => updateMusicPlayerUI(true))
+        .then(() => {
+          showFloatingPlayer();
+          updateMusicPlayerUI(true);
+        })
         .catch(() => notice("Audio could not play. Check the supplied audio file.", true));
     }
   } else {
@@ -962,8 +814,13 @@ function stopTrackPlayback() {
   const audio = $("studyAudio");
   if (!audio) return;
 
+  isSeekingAudio = false;
   audio.pause();
   audio.currentTime = 0;
+
+  if ($("fmpProgressSlider")) $("fmpProgressSlider").value = "0";
+  if ($("fmpCurrentTime")) $("fmpCurrentTime").textContent = "0:00";
+
   updateMusicPlayerUI(false);
 
   if ($("collectionPlaybackState")) {
@@ -971,6 +828,11 @@ function stopTrackPlayback() {
   }
   if ($("musicStatus")) $("musicStatus").textContent = "Stopped";
   if ($("musicPlay")) $("musicPlay").textContent = "▶ Play music";
+}
+
+function closeAndStopFloatingPlayer() {
+  stopTrackPlayback();
+  hideFloatingPlayer();
 }
 
 function renderSongCollectionList() {
@@ -996,51 +858,117 @@ function renderSongCollectionList() {
 
 // Reuse existing studyAudio element and bind single listeners cleanly
 (function initAudioBindings() {
-  injectFloatingMiniPlayerStylesAndDOM();
+  if (playerBindingsInitialized) return;
+  playerBindingsInitialized = true;
+
   const audio = $("studyAudio");
+  const slider = $("fmpProgressSlider");
   if (!audio) return;
 
   if ($("musicPlay")) $("musicPlay").onclick = togglePlayPauseTrack;
   if ($("musicStop")) $("musicStop").onclick = stopTrackPlayback;
   if ($("collectionStopBtn")) $("collectionStopBtn").onclick = stopTrackPlayback;
 
-  audio.onplay = () => {
-    miniPlayerDismissed = false;
-    if (!document.body.classList.contains("auth-mode")) {
-      $("niruFloatingMiniPlayer")?.classList.remove("hidden");
-    }
+  if ($("fmpPrevBtn")) $("fmpPrevBtn").onclick = () => playTrackByIndex(currentSongIndex - 1);
+  if ($("fmpPlayPauseBtn")) $("fmpPlayPauseBtn").onclick = togglePlayPauseTrack;
+  if ($("fmpNextBtn")) $("fmpNextBtn").onclick = () => playTrackByIndex(currentSongIndex + 1);
+  if ($("fmpStopBtn")) $("fmpStopBtn").onclick = stopTrackPlayback;
+  if ($("fmpCloseBtn")) $("fmpCloseBtn").onclick = closeAndStopFloatingPlayer;
+
+  if (slider) {
+    const beginSeek = () => {
+      isSeekingAudio = true;
+    };
+
+    const previewSeek = () => {
+      const targetTime = Number(slider.value);
+      if ($("fmpCurrentTime") && Number.isFinite(targetTime)) {
+        $("fmpCurrentTime").textContent = formatAudioTime(targetTime);
+      }
+    };
+
+    const commitSeek = () => {
+      const targetTime = Number(slider.value);
+      if (Number.isFinite(audio.duration) && audio.duration > 0 && Number.isFinite(targetTime)) {
+        audio.currentTime = Math.max(0, Math.min(targetTime, audio.duration));
+      }
+      isSeekingAudio = false;
+      updateTimelineDisplay();
+    };
+
+    slider.addEventListener("pointerdown", beginSeek);
+    slider.addEventListener("touchstart", beginSeek, { passive: true });
+    slider.addEventListener("input", () => {
+      isSeekingAudio = true;
+      previewSeek();
+    });
+    slider.addEventListener("change", commitSeek);
+    slider.addEventListener("pointerup", commitSeek);
+    slider.addEventListener("touchend", commitSeek);
+  }
+
+  audio.addEventListener("loadedmetadata", updateTimelineDisplay);
+  audio.addEventListener("durationchange", updateTimelineDisplay);
+  audio.addEventListener("timeupdate", updateTimelineDisplay);
+
+  audio.addEventListener("play", () => {
+    showFloatingPlayer();
     updateMusicPlayerUI(true);
-  };
+  });
 
-  audio.onpause = () => {
+  audio.addEventListener("pause", () => {
     updateMusicPlayerUI(false);
-  };
+  });
 
-  audio.onended = () => {
+  audio.addEventListener("ended", () => {
     playTrackByIndex(currentSongIndex + 1);
-  };
+  });
 
   renderSongCollectionList();
 })();
 
-// ---------------- Ask the Admin: real-time student/admin messaging ----------------
-let chatUnsubMessages = null, chatUnsubConversations = null, activeChatUid = null;
+// ---------------- Ask the Admin: real-time student/admin messaging (Full-Screen) ----------------
+let chatUnsubMessages = null, chatUnsubConversations = null, chatUnsubUnread = null, activeChatUid = null;
 let chatIsOpen = false;
 
+function updateHeaderUnreadBadge(count) {
+  const badge = $("headerUnreadBadge");
+  if (!badge) return;
+  if (count > 0) {
+    badge.textContent = count > 99 ? "99+" : String(count);
+    badge.classList.remove("hidden");
+  } else {
+    badge.textContent = "";
+    badge.classList.add("hidden");
+  }
+}
+
 function ensureChatUI() {
-  if (document.getElementById("chatLauncher")) return;
+  if (document.getElementById("chatPanel")) return;
   document.body.insertAdjacentHTML("beforeend", `
-  <button id="chatLauncher" class="chat-launcher" type="button" aria-label="Open messages">✉<span id="chatUnreadBadge" class="chat-unread-badge hidden">!</span></button>
-  <section id="chatPanel" class="chat-panel hidden" aria-label="Messages">
-   <header class="chat-header"><div><strong id="chatHeading">Ask the Admin</strong><small id="chatSubheading">Send a message</small></div><div class="chat-header-actions"><button id="chatMenuBtn" type="button" aria-label="Chat options">⋮</button><button id="chatClose" type="button" aria-label="Close messages">×</button></div></header>
+  <section id="chatPanel" class="chat-panel hidden" role="dialog" aria-modal="true" aria-label="Messages">
+   <header class="chat-header">
+     <div class="chat-header-left">
+       <button id="chatBackBtn" class="chat-back-btn" type="button" aria-label="Back to Home">← Back to Home</button>
+       <div class="chat-header-titles">
+         <strong id="chatHeading">Ask the Admin</strong>
+         <small id="chatSubheading">Send a message</small>
+       </div>
+     </div>
+     <div class="chat-header-actions">
+       <button id="chatMenuBtn" type="button" aria-label="Chat options">⋮</button>
+     </div>
+   </header>
    <div id="chatHeaderMenu" class="chat-header-menu hidden"><button type="button" data-chat-action="clear">Clear chat for me</button></div>
-   <div id="chatConversationList" class="chat-conversation-list hidden"></div>
-   <div id="chatMessages" class="chat-messages"><p class="chat-empty">Loading messages…</p></div>
-   <form id="chatComposer" class="chat-composer"><textarea id="chatInput" rows="2" maxlength="2000" placeholder="Write your message…" required></textarea><button id="chatSend" type="submit">Send</button></form>
-   <p id="chatNote" class="chat-note">Note: Admin will see your message only when they open the app. Please don't worry if you don't receive an immediate reply. Thank you for your patience!</p>
+   <div class="chat-body-shell">
+     <div id="chatConversationList" class="chat-conversation-list hidden"></div>
+     <div id="chatMessages" class="chat-messages"><p class="chat-empty">Loading messages…</p></div>
+     <form id="chatComposer" class="chat-composer"><textarea id="chatInput" rows="2" maxlength="2000" placeholder="Write your message…" required></textarea><button id="chatSend" type="submit">Send</button></form>
+     <p id="chatNote" class="chat-note">Note: Admin will see your message only when they open the app. Please don't worry if you don't receive an immediate reply. Thank you for your patience!</p>
+   </div>
   </section>`);
-  $("chatLauncher").onclick = () => toggleChat(true);
-  $("chatClose").onclick = () => toggleChat(false);
+
+  $("chatBackBtn").onclick = () => toggleChat(false);
   $("chatMenuBtn").onclick = () => $("chatHeaderMenu").classList.toggle("hidden");
   $("chatHeaderMenu").addEventListener("click", async e => {
     const action = e.target.closest("[data-chat-action]")?.dataset.chatAction;
@@ -1048,6 +976,7 @@ function ensureChatUI() {
     if (action === "clear") await clearChatForMe();
   });
   $("chatComposer").addEventListener("submit", sendChatMessage);
+
   const messageBox = $("chatMessages");
   let pressTimer = null, pressStart = null;
   const cancelPress = () => { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } };
@@ -1078,20 +1007,33 @@ function ensureChatUI() {
 }
 
 function toggleChat(open) {
+  ensureChatUI();
   chatIsOpen = open;
-  $("chatPanel").classList.toggle("hidden", !open);
-  $("chatLauncher").classList.toggle("chat-launcher-open", open);
-  if (open && isAdmin(auth.currentUser)) loadAdminConversations();
+  $("chatPanel")?.classList.toggle("hidden", !open);
+  document.body.classList.toggle("chat-open", open);
+  $("chatHeaderMenu")?.classList.add("hidden");
+  closeMessageMenu();
+
+  if (open && auth.currentUser) {
+    if (isAdmin(auth.currentUser)) {
+      loadAdminConversations();
+    } else {
+      openStudentChat();
+    }
+  }
 }
 
 function stopChatListeners() {
   if (chatUnsubMessages) { chatUnsubMessages(); chatUnsubMessages = null; }
   if (chatUnsubConversations) { chatUnsubConversations(); chatUnsubConversations = null; }
+  if (chatUnsubUnread) { chatUnsubUnread(); chatUnsubUnread = null; }
   activeChatUid = null;
+  updateHeaderUnreadBadge(0);
 }
 
 function openStudentChat() {
-  stopChatListeners();
+  if (!auth.currentUser) return;
+  if (chatUnsubMessages) { chatUnsubMessages(); chatUnsubMessages = null; }
   $("chatHeading").textContent = "Ask the Admin";
   $("chatSubheading").textContent = "Private conversation with the administrator";
   $("chatConversationList").classList.add("hidden");
@@ -1104,10 +1046,19 @@ function openStudentChat() {
   chatUnsubMessages = onSnapshot(q, snap => {
     const msgs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     drawChatMessages(msgs, false);
+
+    let unreadCount = 0;
     snap.docs.forEach(d => {
       const m = d.data();
-      if (m.senderRole === "admin" && !m.readByStudent) updateDoc(d.ref, { readByStudent: true }).catch(console.warn);
+      if (m.senderRole === "admin" && !m.readByStudent) {
+        if (chatIsOpen) {
+          updateDoc(d.ref, { readByStudent: true }).catch(console.warn);
+        } else {
+          unreadCount++;
+        }
+      }
     });
+    updateHeaderUnreadBadge(unreadCount);
   }, e => {
     $("chatMessages").innerHTML = `<p class="chat-empty">${safe(err(e))}</p>`;
   });
@@ -1116,8 +1067,8 @@ function openStudentChat() {
 function loadAdminConversations() {
   if (!isAdmin(auth.currentUser)) return;
   if (chatUnsubConversations) chatUnsubConversations();
-  $("chatHeading").textContent = "Student Messages";
-  $("chatSubheading").textContent = "Choose a student to reply";
+  $("chatHeading").textContent = activeChatUid ? $("chatHeading").textContent : "Student Messages";
+  $("chatSubheading").textContent = activeChatUid ? "Conversation with student" : "Choose a student to reply";
   $("chatConversationList").classList.remove("hidden");
   $("chatMessages").classList.remove("hidden");
   $("chatComposer").classList.toggle("hidden", !activeChatUid);
@@ -1153,7 +1104,9 @@ function openAdminConversation(uid, name) {
     drawChatMessages(msgs, true);
     snap.docs.forEach(d => {
       const m = d.data();
-      if (m.senderRole === "student" && !m.readByAdmin) updateDoc(d.ref, { readByAdmin: true }).catch(console.warn);
+      if (m.senderRole === "student" && !m.readByAdmin && chatIsOpen) {
+        updateDoc(d.ref, { readByAdmin: true }).catch(console.warn);
+      }
     });
   }, e => {
     $("chatMessages").innerHTML = `<p class="chat-empty">${safe(err(e))}</p>`;
@@ -1297,14 +1250,13 @@ async function sendChatMessage(e) {
 function setupChatForUser(user) {
   ensureChatUI();
   stopChatListeners();
-  $("chatLauncher").classList.toggle("hidden", !user);
   if (!user) {
     toggleChat(false);
     return;
   }
   if (isAdmin(user)) {
     $("chatNote").classList.add("hidden");
-    if (chatIsOpen) loadAdminConversations();
+    loadAdminConversations();
   } else {
     openStudentChat();
     $("chatNote").classList.remove("hidden");
@@ -1317,7 +1269,7 @@ document.addEventListener("visibilitychange", () => {
 
 onAuthStateChanged(auth, async user => {
   if (!user) {
-    stopTrackPlayback();
+    closeAndStopFloatingPlayer();
     setupChatForUser(null);
     stopPresence();
     if (presenceRefreshTimer) {
