@@ -26,6 +26,20 @@ let profile = null, selectedStudentStatus = "pending", studentSemester = "All", 
 let presenceTimer = null, presenceRefreshTimer = null, cachedStudents = [];
 const ONLINE_WINDOW_MS = 90 * 1000;
 
+const ALL_APP_VIEWS = [
+  "authView",
+  "studentView",
+  "adminView",
+  "musicCollectionView",
+  "resultsPageView",
+  "notificationsView",
+  "passwordSettingsView",
+  "adminNotificationsView",
+  "adminMaterialsUpdatesView",
+  "adminWhatsappLinkView",
+  "adminLoginHistoryView"
+];
+
 function notice(message, error = false) {
   const n = $("notice");
   if (!n) return;
@@ -58,7 +72,7 @@ function hideAllStudentSubViews() {
 }
 
 function showView(which) {
-  ["authView", "studentView", "adminView", "musicCollectionView", "resultsPageView", "notificationsView", "passwordSettingsView"].forEach(id => {
+  ALL_APP_VIEWS.forEach(id => {
     $(id)?.classList.toggle("hidden", id !== which);
   });
   document.body.classList.toggle("auth-mode", which === "authView");
@@ -88,16 +102,6 @@ function openHeaderMenu() {
 function closeHeaderMenu() {
   $("headerMenuBackdrop")?.classList.add("hidden");
   $("headerMenuDropdown")?.classList.add("hidden");
-}
-
-function scrollToAdminSection(sectionId) {
-  showView("adminView");
-  const target = $(sectionId);
-  if (target) {
-    target.scrollIntoView({ behavior: "smooth", block: "start" });
-  } else {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  }
 }
 
 function validPhone(p) {
@@ -179,9 +183,11 @@ async function renderStudent(profileData) {
   }
 }
 
-async function renderAdmin() {
+async function renderAdmin(preserveActiveView = false) {
   updateHeaderMenuRole(true);
-  showView("adminView");
+  if (!preserveActiveView) {
+    showView("adminView");
+  }
   if ($("adminWelcome")) $("adminWelcome").textContent = "Administrator account";
   if ($("adminEmail")) $("adminEmail").textContent = auth.currentUser?.email || "";
   const [users, presenceSnap, materials] = await Promise.all([
@@ -194,29 +200,34 @@ async function renderAdmin() {
   const pending = students.filter(s => s.status === "pending"),
     approved = students.filter(s => s.status === "approved"),
     rejected = students.filter(s => s.status === "rejected");
-  $("studentCounts").textContent = `Pending: ${pending.length}  ·  Approved: ${approved.length}  ·  Rejected: ${rejected.length}`;
+  if ($("studentCounts")) {
+    $("studentCounts").textContent = `Pending: ${pending.length}  ·  Approved: ${approved.length}  ·  Rejected: ${rejected.length}`;
+  }
   const shown = students.filter(s => s.status === selectedStudentStatus);
-  $("studentList").innerHTML = shown.length
-    ? shown.map(s => `<div class="list-item"><div><strong>${safe(s.name)}</strong><p>${safe(s.email)}</p><p>UID: ${safe(s.uid)}</p></div><div class="actions">${s.status === "pending" ? `<button class="approve" data-review="${safe(s.uid)}" data-status="approved">Approve</button><button class="danger" data-review="${safe(s.uid)}" data-status="rejected">Reject</button>` : ""}<details class="student-menu"><summary aria-label="Student options">⋮</summary><div class="student-menu-items"><button type="button" data-student-info="${safe(s.uid)}">Information</button><button type="button" data-student-edit="${safe(s.uid)}">Edit details</button>${s.status !== "pending" ? `<button type="button" data-review="${safe(s.uid)}" data-status="pending">Move to Pending</button>` : ""}<button type="button" class="menu-delete" data-student-delete="${safe(s.uid)}">Delete profile</button></div></details></div></div>`).join("")
-    : '<div class="list-item">No students in this category.</div>';
+  if ($("studentList")) {
+    $("studentList").innerHTML = shown.length
+      ? shown.map(s => `<div class="list-item"><div><strong>${safe(s.name)}</strong><p>${safe(s.email)}</p><p>UID: ${safe(s.uid)}</p></div><div class="actions">${s.status === "pending" ? `<button class="approve" data-review="${safe(s.uid)}" data-status="approved">Approve</button><button class="danger" data-review="${safe(s.uid)}" data-status="rejected">Reject</button>` : ""}<details class="student-menu"><summary aria-label="Student options">⋮</summary><div class="student-menu-items"><button type="button" data-student-info="${safe(s.uid)}">Information</button><button type="button" data-student-edit="${safe(s.uid)}">Edit details</button>${s.status !== "pending" ? `<button type="button" data-review="${safe(s.uid)}" data-status="pending">Move to Pending</button>` : ""}<button type="button" class="menu-delete" data-student-delete="${safe(s.uid)}">Delete profile</button></div></details></div></div>`).join("")
+      : '<div class="list-item">No students in this category.</div>';
+  }
   const presenceMap = new Map(presenceSnap.docs.map(d => [d.id, d.data()]));
   const onlineNow = approved.filter(s => isOnline(presenceMap.get(s.uid))).length;
-  $("presenceTotal").textContent = String(approved.length);
-  $("presenceOnline").textContent = String(onlineNow);
-  $("presenceOffline").textContent = String(Math.max(0, approved.length - onlineNow));
+  if ($("presenceTotal")) $("presenceTotal").textContent = String(approved.length);
+  if ($("presenceOnline")) $("presenceOnline").textContent = String(onlineNow);
+  if ($("presenceOffline")) $("presenceOffline").textContent = String(Math.max(0, approved.length - onlineNow));
   const draw = () => {
     semesterButtons("adminSemesterTabs", adminSemester, v => {
       adminSemester = v;
       draw();
     });
-    renderMaterialCards("adminMaterialCards", materials, adminSemester, true);
+    renderMaterialCards("adminMaterialCards", materials, adminSemester, false);
   };
   draw();
-  $("adminMaterials").innerHTML = materials.length
-    ? materials.map(m => `<div class="list-item"><div><strong>${safe(m.title)}</strong><p>Semester ${safe(m.semester)}</p></div><div class="actions"><a href="${safe(m.url)}" target="_blank" rel="noopener">Open PDF</a><button class="danger" data-delete-material="${safe(m.id)}">Delete</button></div></div>`).join("")
-    : '<div class="list-item">No materials added yet.</div>';
+  if ($("adminMaterials")) {
+    $("adminMaterials").innerHTML = materials.length
+      ? materials.map(m => `<div class="list-item"><div><strong>${safe(m.title)}</strong><p>Semester ${safe(m.semester)}</p></div><div class="actions"><a href="${safe(m.url)}" target="_blank" rel="noopener">Open PDF</a><button class="danger" data-delete-material="${safe(m.id)}">Delete</button></div></div>`).join("")
+      : '<div class="list-item">No materials added yet.</div>';
+  }
   await Promise.all([loadAdminNotifications(), loadWhatsappChannelLink()]);
-  showView("adminView");
 }
 
 async function recordLogin(user) {
@@ -326,33 +337,37 @@ $("menuPasswordOption")?.addEventListener("click", () => {
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 
-// Administrator Three-Line Menu (☰) Options
+// Administrator Three-Line Menu (☰) Options (Opens dedicated full interfaces)
 $("menuAdminNotifUpdatesOption")?.addEventListener("click", async () => {
   closeHeaderMenu();
   if (!isAdmin(auth.currentUser)) return;
+  showView("adminNotificationsView");
+  window.scrollTo({ top: 0, behavior: "smooth" });
   await loadAdminNotifications();
-  scrollToAdminSection("adminNotificationsSection");
 });
 
-$("menuAdminMaterialsUpdatesOption")?.addEventListener("click", () => {
+$("menuAdminMaterialsUpdatesOption")?.addEventListener("click", async () => {
   closeHeaderMenu();
   if (!isAdmin(auth.currentUser)) return;
-  scrollToAdminSection("adminMaterialsUpdateSection");
-});
-
-$("menuAdminLoginHistoryOption")?.addEventListener("click", async () => {
-  closeHeaderMenu();
-  if (!isAdmin(auth.currentUser)) return;
-  scrollToAdminSection("presenceDashboard");
-  await showPresenceList("all");
+  showView("adminMaterialsUpdatesView");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  await renderAdmin(true);
 });
 
 $("menuAdminWhatsappLinkOption")?.addEventListener("click", async () => {
   closeHeaderMenu();
   if (!isAdmin(auth.currentUser)) return;
+  showView("adminWhatsappLinkView");
+  window.scrollTo({ top: 0, behavior: "smooth" });
   await loadWhatsappChannelLink();
-  scrollToAdminSection("adminWhatsappSettingsSection");
-  $("whatsappChannelUrlInput")?.focus();
+});
+
+$("menuAdminLoginHistoryOption")?.addEventListener("click", async () => {
+  closeHeaderMenu();
+  if (!isAdmin(auth.currentUser)) return;
+  showView("adminLoginHistoryView");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  await renderAdmin(true);
 });
 
 $("menuSignOutOption")?.addEventListener("click", async () => {
@@ -367,8 +382,9 @@ $("menuSignOutOption")?.addEventListener("click", async () => {
 $("headerNotifBtn")?.addEventListener("click", async () => {
   closeHeaderMenu();
   if (isAdmin(auth.currentUser)) {
+    showView("adminNotificationsView");
+    window.scrollTo({ top: 0, behavior: "smooth" });
     await loadAdminNotifications();
-    scrollToAdminSection("adminNotificationsSection");
     return;
   }
   showView("notificationsView");
@@ -386,6 +402,11 @@ $("closeMusicSectionBtn")?.addEventListener("click", returnToPrimaryDashboard);
 $("closeResultsSectionBtn")?.addEventListener("click", returnToPrimaryDashboard);
 $("closeNotificationsBtn")?.addEventListener("click", returnToPrimaryDashboard);
 $("closePasswordSectionBtn")?.addEventListener("click", returnToPrimaryDashboard);
+
+$("closeAdminNotifUpdatesBtn")?.addEventListener("click", returnToPrimaryDashboard);
+$("closeAdminMaterialsUpdatesBtn")?.addEventListener("click", returnToPrimaryDashboard);
+$("closeAdminWhatsappLinkBtn")?.addEventListener("click", returnToPrimaryDashboard);
+$("closeAdminLoginHistoryBtn")?.addEventListener("click", returnToPrimaryDashboard);
 
 // Notifications & WhatsApp Link Helpers
 async function loadStudentNotifications() {
@@ -564,7 +585,7 @@ $("adminLogout").onclick = $("studentLogout").onclick;
 
 $("refreshAdmin").onclick = async () => {
   try {
-    await renderAdmin();
+    await renderAdmin(true);
     notice("Student list refreshed.");
   } catch (e) {
     notice(err(e), true);
@@ -574,7 +595,7 @@ $("refreshAdmin").onclick = async () => {
 document.querySelectorAll(".status-tabs .tab").forEach(b => (b.onclick = async () => {
   selectedStudentStatus = b.dataset.status;
   document.querySelectorAll(".status-tabs .tab").forEach(x => x.classList.toggle("active", x === b));
-  await renderAdmin();
+  await renderAdmin(true);
 }));
 
 $("studentList").addEventListener("click", async e => {
@@ -582,7 +603,7 @@ $("studentList").addEventListener("click", async e => {
   if (!b || !isAdmin(auth.currentUser)) return;
   try {
     await setDoc(doc(db, "users", b.dataset.review), { status: b.dataset.status, reviewedAt: serverTimestamp() }, { merge: true });
-    await renderAdmin();
+    await renderAdmin(true);
     notice(`Student ${b.dataset.status}.`);
   } catch (ex) {
     notice(err(ex), true);
@@ -643,7 +664,7 @@ $("studentList").addEventListener("click", async e => {
     const cleanup = [...presenceSnap.docs, ...historySnap.docs];
     for (const item of cleanup) await deleteDoc(item.ref);
     await deleteDoc(doc(db, "users", uid));
-    await renderAdmin();
+    await renderAdmin(true);
     notice("Student profile and associated activity records deleted. Authentication account remains.");
   } catch (ex) {
     notice(err(ex), true);
@@ -663,7 +684,7 @@ $("studentManageForm").addEventListener("submit", async e => {
   try {
     await setDoc(doc(db, "users", editingStudent.uid), { name: payload.name, status: payload.status }, { merge: true });
     closeStudentDialog();
-    await renderAdmin();
+    await renderAdmin(true);
     notice("Student details updated.");
   } catch (ex) {
     notice(err(ex), true);
@@ -682,7 +703,7 @@ $("addMaterialForm").addEventListener("submit", async e => {
       createdBy: auth.currentUser.uid
     });
     e.target.reset();
-    await renderAdmin();
+    await renderAdmin(true);
     notice("PDF added to the study library.");
   } catch (ex) {
     notice(err(ex), true);
@@ -695,7 +716,7 @@ document.addEventListener("click", async e => {
   if (!confirm("Delete this study material?")) return;
   try {
     await deleteDoc(doc(db, "materials", b.dataset.deleteMaterial));
-    await renderAdmin();
+    await renderAdmin(true);
     notice("Material deleted.");
   } catch (ex) {
     notice(err(ex), true);
@@ -1429,10 +1450,10 @@ onAuthStateChanged(auth, async user => {
   try {
     if (isAdmin(user)) {
       stopPresence();
-      await renderAdmin();
+      await renderAdmin(false);
       setupChatForUser(user);
       if (presenceRefreshTimer) clearInterval(presenceRefreshTimer);
-      presenceRefreshTimer = setInterval(() => renderAdmin().catch(console.warn), 60000);
+      presenceRefreshTimer = setInterval(() => renderAdmin(true).catch(console.warn), 60000);
       return;
     }
     setupChatForUser(user);
